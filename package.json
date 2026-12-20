@@ -4,9 +4,12 @@
   "type": "module",
   "description": "SVG -> PNG generator for the T-Rex Analog watchface",
   "scripts": {
-    "generate": "node tools/generate.mjs"
+    "generate": "node tools/generate.mjs",
+    "build": "node tools/generate.mjs && cd watchface && zeus build",
+    "preview": "node tools/generate.mjs && cd watchface && zeus preview"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2"
+    "@resvg/resvg-js": "^2.6.2",
+    "pngjs": "^7.0.0"
   }
 }
