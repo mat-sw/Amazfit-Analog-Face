@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="84 186 126 78">
+<rect x="84" y="186" width="126" height="78" fill="#000"/>
+<g transform="translate(147.0 214) scale(1.3)"><path fill="#e9d5a8" d="M 0 -12 C 7 -4 9 0 9 4 A 9 9 0 0 1 -9 4 C -9 0 -5 -4 0 -12 Z"/><path fill="#000" d="M 0 2 C 3 5 4 6 4 8 A 4 4 0 0 1 -4 8 C -4 6 -2 5 0 2 Z"/></g>
+<text x="147.0" y="254" text-anchor="middle" font-family="Barlow Condensed" font-size="22" font-weight="600" fill="#ffffff" letter-spacing="1.5">CAL</text>
+</svg>

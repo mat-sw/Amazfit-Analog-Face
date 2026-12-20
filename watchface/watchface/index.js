@@ -1,7 +1,7 @@
 import * as hmUI from '@zos/ui'
 import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
-import { META, ACCENT, DEMO, PREVIEW_AOD } from './generated-meta.js'
+import { META, ACCENT as DEFAULT_ACCENT, PALETTE, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
 const SIZE = 466
@@ -9,7 +9,9 @@ const K = SIZE / 480
 const C = SIZE / 2
 const s = (n) => Math.round(n * K)
 // PREVIEW_AOD swaps the two levels so the AOD layout can be inspected in normal mode (dev only)
-const NORMAL = PREVIEW_AOD ? hmUI.show_level.ONLY_AOD : hmUI.show_level.ONLY_NORMAL
+// the normal face is also drawn under the edit frames (ONLY_EDIT)
+const NORMAL = PREVIEW_AOD ? hmUI.show_level.ONLY_AOD : hmUI.show_level.ONLY_NORMAL | hmUI.show_level.ONLY_EDIT
+const NORMAL_LIVE = PREVIEW_AOD ? hmUI.show_level.ONLY_AOD : hmUI.show_level.ONLY_NORMAL // editable fields: live value only outside edit mode
 const AOD = PREVIEW_AOD ? hmUI.show_level.ONLY_NORMAL : hmUI.show_level.ONLY_AOD
 const png = (name) => 'gen/' + name + '.png'
 const FONT_SB = 'gen/BarlowCondensed-SemiBold.ttf'
@@ -71,9 +73,12 @@ function fill(a, extra) {
   const cap = capDeg(a.width), dir = Math.sign(a.to - a.from)
   return hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
     center_x: C, center_y: C, radius: Math.round(R), start_angle: Math.round(a.from + dir * cap),
-    end_angle: Math.round(a.to - dir * cap), line_width: a.width, color: ACCENT, level: 0, show_level: NORMAL, ...extra,
+    end_angle: Math.round(a.to - dir * cap), line_width: a.width, color: accent, level: 0, show_level: NORMAL, ...extra,
   })
 }
+let accent = DEFAULT_ACCENT // set from the accent edit group in build()
+let accIdx = 0
+const pa = (name) => 'gen/p' + accIdx + '/' + name + '.png' // accent-coloured bitmaps, one set per palette colour
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 WatchFace({
@@ -82,6 +87,49 @@ WatchFace({
 
     // ===== NORMAL =====
     hmUI.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: SIZE, h: SIZE, color: 0x000000, show_level: NORMAL })
+
+    // ===== editable fields (edit_id 101..104); read first, they decide what is drawn below =====
+    const E = hmUI.edit_type, D = hmUI.data_type
+    const known = (et, dt) => et !== undefined && (dt === undefined || typeof hmUI.checkDataType !== 'function' || hmUI.checkDataType(dt))
+    const group = (id, box, defType, opts) => {
+      let g
+      try {
+        g = hmUI.createWidget(hmUI.widget.WATCHFACE_EDIT_GROUP, {
+          edit_id: id, x: s(box[0]), y: s(box[1]), w: s(box[2]), h: s(box[3]),
+          select_image: png('frame_select_' + box.k), un_select_image: png('frame_unselect_' + box.k),
+          default_type: defType, count: opts.length, optional_types: opts,
+        })
+      } catch (e) { console.log('edit group ' + id + ' failed ' + e) }
+      return g ? g.getProperty(hmUI.prop.CURRENT_TYPE) : defType
+    }
+    const box = (k, a) => Object.assign(a, { k })
+    const custom = (type, name, preview) => ({ type, preview: png(preview), title_en: name, title_sc: name, title_tc: name })
+
+    // accent colour: custom types 100010.. (experimental; the edit UI has no colour type)
+    const ACC_TYPE = 100010
+    const accSel = group(104, box('ACC', [236, 282, 80, 34]), ACC_TYPE, PALETTE.map((c, i) => custom(ACC_TYPE + i, 'Accent ' + (i + 1), 'prev_acc' + i)))
+    accIdx = clamp(accSel - ACC_TYPE, 0, PALETTE.length - 1)
+    accent = PALETTE[accIdx]
+
+    // second hand: red / accent / off
+    const SEC_RED = 100000, SEC_ACC = 100001, SEC_OFF = 100002
+    const secSel = group(103, box('S', [150, 282, 80, 34]), SEC_RED, [
+      custom(SEC_RED, 'Red second hand', 'prev_sec_red'), custom(SEC_ACC, 'Accent second hand', 'prev_sec_accent'), custom(SEC_OFF, 'No second hand', 'prev_sec_off')])
+
+    // field A (left): icon above the value; default = steps
+    const FIELD_A = [ // [edit type, data type, icon/preview name, demo text, separator glyph]
+      [E.STEP, D.STEP, 'step', '8432', 'u_dot36'], [E.CAL, D.CAL, 'cal', '512', 'u_dot36'],
+      [E.DISTANCE, D.DISTANCE, 'dist', '6.4', 'u_dot36'], [E.STRESS, D.STRESS, 'stress', '28', 'u_dot36'],
+      [E.SPO2, D.SPO2, 'spo2', '97', 'u_dot36'], [E.PAI_DAILY, D.PAI_DAILY, 'pai', '35', 'u_dot36'],
+      [E.FLOOR, D.FLOOR, 'floor', '12', 'u_dot36'], [E.SUN_RISE, D.SUN_RISE, 'sun', '06:41', 'u_colon36'],
+    ].filter(([et, dt]) => known(et, dt))
+    const curA = group(101, box('A', [84, 186, 126, 78]), E.STEP, FIELD_A.map(([et, , n]) => ({ type: et, preview: png('prev_' + n) })))
+    // field B (small, bottom left): alarm / battery / sunrise / sunset
+    const FIELD_B = [ // [edit type, data type, icon, preview name, value layout]
+      [E.ALARM_CLOCK, undefined, 'alarm', 'prevb_alarm'], [E.BATTERY, D.BATTERY, 'ib_batt', 'prevb_batt', 'u_pct17'],
+      [E.SUN_RISE, D.SUN_RISE, 'ib_sunrise', 'prevb_sunrise', 'u_colon17'], [E.SUN_SET, D.SUN_SET, 'ib_sunset', 'prevb_sunset', 'u_colon17'],
+    ].filter(([et, dt]) => known(et, dt))
+    const curB = group(102, box('B', [184, 321, 84, 38]), E.ALARM_CLOCK, FIELD_B.map(([et, , , n]) => ({ type: et, preview: png(n) })))
 
     // ticks: one CANVAS; 12/3/6/9 are left out for the numerals
     const ticks = hmUI.createWidget(hmUI.widget.CANVAS, { x: 0, y: 0, w: SIZE, h: SIZE, show_level: NORMAL })
@@ -101,7 +149,7 @@ WatchFace({
     fill(ARCS.hrv, DEMO ? { level: 60 } : { type: hmUI.data_type.HRV })
     img('bio_mask', NORMAL)
     ;['label_power', 'label_hr', 'label_bio', 'label_hrv', 'btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card',
-      'wind', 'drop', 'steps'].forEach((n) => img(n, NORMAL))
+      'wind', 'drop'].forEach((n) => img(n, NORMAL))
 
     // values next to the arc labels
     const powerText = text({ x: 254, base: 56, size: 17, color: 0xe9e9e9, space: 1 })
@@ -116,23 +164,37 @@ WatchFace({
     bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 279, y: 144, w: 60, unit: png('u_pct21'), demo: '56' })
 
     // steps, date
-    const stepsText = text({ x: 146, base: 254, size: 36, color: 0xffffff, font: FONT_B, align: 'center', w: 130, space: 3 })
-    const weekText = text({ x: 342, base: 218, size: 17, color: ACCENT, space: 1.5, align: 'center', w: 80 })
+    // field A: live value (only outside edit mode)
+    const [, dtA, iconA, demoA, sepA] = FIELD_A.find((f) => f[0] === curA) || FIELD_A[0]
+    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y, src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
+    bound({ type: dtA, set: 'd36', x: 146 - 60, y: 224, w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
+    const weekText = text({ x: 342, base: 218, size: 17, color: accent, space: 1.5, align: 'center', w: 80 })
     const dayText = text({ x: 342, base: 256, size: 42, color: 0xffffff, font: FONT_B, align: 'center', w: 80, space: 3 })
     const monthText = text({ x: 342, base: 278, size: 17, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
 
-    // status: alarm (system-driven), bluetooth (only while connected)
-    hmUI.createWidget(hmUI.widget.IMG_STATUS, { x: META.alarm.x, y: META.alarm.y, type: hmUI.system_status.CLOCK, src: png('alarm'), show_level: NORMAL })
-    const bt = img('bt', NORMAL)
+    // field B: alarm icon (system-driven, only when an alarm is set) or battery / sunrise / sunset
+    const [, dtB, iconB, , unitB] = FIELD_B.find((f) => f[0] === curB) || FIELD_B[0]
+    if (iconB === 'alarm') hmUI.createWidget(hmUI.widget.IMG_STATUS, { x: META.alarm.x, y: META.alarm.y, type: hmUI.system_status.CLOCK, src: pa('alarm'), show_level: NORMAL_LIVE })
+    else {
+      hmUI.createWidget(hmUI.widget.IMG, { x: META[iconB].x, y: META[iconB].y, src: pa(iconB), show_level: NORMAL_LIVE })
+      bound({ type: dtB, set: 'd17', x: 216, y: 333, w: 52, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
+        show_level: NORMAL_LIVE, ...(unitB === 'u_pct17' ? { unit: png(unitB) } : { dot_image: png(unitB) }) })
+    }
+    const bt = hmUI.createWidget(hmUI.widget.IMG, { x: META.bt.x, y: META.bt.y, src: pa('bt'), show_level: NORMAL })
+    // (bluetooth is not editable: it is a status, not a data slot)
 
     // hands, then the center cap on top
     const p = (n) => ({ x: META[n].pivot[0], y: META[n].pivot[1] })
-    hmUI.createWidget(hmUI.widget.TIME_POINTER, {
+    const hands = {
       hour_centerX: C, hour_centerY: C, hour_posX: p('hour').x, hour_posY: p('hour').y, hour_path: png('hour'),
       minute_centerX: C, minute_centerY: C, minute_posX: p('minute').x, minute_posY: p('minute').y, minute_path: png('minute'),
-      second_centerX: C, second_centerY: C, second_posX: p('second').x, second_posY: p('second').y, second_path: png('second'),
       show_level: NORMAL,
+    }
+    if (secSel !== SEC_OFF) Object.assign(hands, {
+      second_centerX: C, second_centerY: C, second_posX: p('second').x, second_posY: p('second').y,
+      second_path: secSel === SEC_ACC ? pa('second_accent') : png('second'),
     })
+    hmUI.createWidget(hmUI.widget.TIME_POINTER, hands)
     img('center', NORMAL)
 
     // ===== AOD (always on): grey ring, no seconds, outline hands =====
@@ -157,7 +219,7 @@ WatchFace({
 
     // ===== data =====
     const setText = (w, v) => w.setProperty(hmUI.prop.TEXT, String(v))
-    const showSteps = () => { const v = DEMO ? 8432 : step.getCurrent(); setText(stepsText, v); setText(stepsAod, v) }
+    const showSteps = () => setText(stepsAod, DEMO ? 8432 : step.getCurrent())
     const showBattery = () => {
       const v = DEMO ? 89 : battery.getCurrent()
       powerArc.setProperty(hmUI.prop.LEVEL, v)

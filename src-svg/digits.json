@@ -1,14 +1,95 @@
 {
   "note": "Digit sets and unit glyphs rendered from fonts/ (Barlow Condensed). Sizes are in 480x480 design pixels. baseline = 0.84em like the original design.",
   "sets": [
-    { "name": "d17", "size": 17, "weight": 600, "color": "#e9e9e9" },
-    { "name": "d21", "size": 21, "weight": 700, "color": "#ffffff" },
-    { "name": "d32", "size": 32, "weight": 700, "color": "#ffffff" }
+    {
+      "name": "d17",
+      "size": 17,
+      "weight": 600,
+      "color": "#e9e9e9"
+    },
+    {
+      "name": "d21",
+      "size": 21,
+      "weight": 700,
+      "color": "#ffffff"
+    },
+    {
+      "name": "d32",
+      "size": 32,
+      "weight": 700,
+      "color": "#ffffff"
+    },
+    {
+      "name": "d36",
+      "size": 36,
+      "weight": 700,
+      "color": "#ffffff"
+    }
   ],
   "units": [
-    { "name": "u_deg32", "text": "°", "size": 32, "weight": 700, "color": "#ffffff", "like": "d32" },
-    { "name": "u_minus32", "text": "-", "size": 32, "weight": 700, "color": "#ffffff", "like": "d32" },
-    { "name": "u_kmh21", "text": "KM/H", "size": 14, "weight": 600, "color": "#ffffff", "like": "d21" },
-    { "name": "u_pct21", "text": "%", "size": 14, "weight": 600, "color": "#ffffff", "like": "d21" }
+    {
+      "name": "u_deg32",
+      "text": "°",
+      "size": 32,
+      "weight": 700,
+      "color": "#ffffff",
+      "like": "d32"
+    },
+    {
+      "name": "u_minus32",
+      "text": "-",
+      "size": 32,
+      "weight": 700,
+      "color": "#ffffff",
+      "like": "d32"
+    },
+    {
+      "name": "u_kmh21",
+      "text": "KM/H",
+      "size": 14,
+      "weight": 600,
+      "color": "#ffffff",
+      "like": "d21"
+    },
+    {
+      "name": "u_pct21",
+      "text": "%",
+      "size": 14,
+      "weight": 600,
+      "color": "#ffffff",
+      "like": "d21"
+    },
+    {
+      "name": "u_dot36",
+      "text": ".",
+      "size": 36,
+      "weight": 700,
+      "color": "#ffffff",
+      "like": "d36"
+    },
+    {
+      "name": "u_colon36",
+      "text": ":",
+      "size": 36,
+      "weight": 700,
+      "color": "#ffffff",
+      "like": "d36"
+    },
+    {
+      "name": "u_colon17",
+      "text": ":",
+      "size": 17,
+      "weight": 600,
+      "color": "#e9e9e9",
+      "like": "d17"
+    },
+    {
+      "name": "u_pct17",
+      "text": "%",
+      "size": 17,
+      "weight": 600,
+      "color": "#e9e9e9",
+      "like": "d17"
+    }
   ]
 }
