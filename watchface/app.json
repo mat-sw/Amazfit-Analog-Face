@@ -1,0 +1,37 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1043611,
+    "appName": "T-Rex Analog",
+    "appType": "watchface",
+    "version": { "code": 1, "name": "1.0.0" },
+    "vender": "mat-sw",
+    "description": "Analog watchface for Amazfit T-Rex 3 Pro",
+    "icon": "icon.png"
+  },
+  "permissions": [],
+  "runtime": {
+    "apiVersion": { "compatible": "4.0.0", "target": "4.0.0", "minVersion": "4.0.0" }
+  },
+  "targets": {
+    "t-rex-3-pro-44": {
+      "module": {
+        "watchface": {
+          "path": "watchface/index",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        }
+      },
+      "platforms": [
+        { "name": "Rimo", "deviceSource": 10682624 },
+        { "name": "RimoWN", "deviceSource": 10682625 },
+        { "name": "RimoW", "deviceSource": 10682627 }
+      ],
+      "designWidth": 466
+    }
+  },
+  "i18n": { "en-US": { "appName": "T-Rex Analog" } },
+  "defaultLanguage": "en-US",
+  "debug": false
+}
