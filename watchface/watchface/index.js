@@ -191,12 +191,16 @@ WatchFace({
 
     // field B: alarm icon (system-driven, only when an alarm is set) or battery / sunrise / sunset
     const [, dtB, iconB, , unitB] = FIELD_B.find((f) => f[0] === curB) || FIELD_B[0]
-    if (iconB === 'alarm') hmUI.createWidget(hmUI.widget.IMG_STATUS, { x: META.alarm.x, y: META.alarm.y, type: hmUI.system_status.CLOCK, src: pa('alarm'), show_level: NORMAL_LIVE })
+    if (iconB === 'alarm') { // always there: dimmed badge, the lit one is drawn over it only while an alarm is on
+      hmUI.createWidget(hmUI.widget.IMG, { x: META.alarm_off.x, y: META.alarm_off.y, src: png('alarm_off'), show_level: NORMAL_LIVE })
+      hmUI.createWidget(hmUI.widget.IMG_STATUS, { x: META.alarm.x, y: META.alarm.y, type: hmUI.system_status.CLOCK, src: pa('alarm'), show_level: NORMAL_LIVE })
+    }
     else {
       hmUI.createWidget(hmUI.widget.IMG, { x: META[iconB].x, y: META[iconB].y, src: pa(iconB), show_level: NORMAL_LIVE })
       bound({ type: dtB, set: 'd17', x: 216, y: 333, w: 52, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
         show_level: NORMAL_LIVE, ...(unitB === 'u_pct17' ? { unit: png(unitB) } : { dot_image: png(unitB) }) })
     }
+    hmUI.createWidget(hmUI.widget.IMG, { x: META.bt_off.x, y: META.bt_off.y, src: png('bt_off'), show_level: NORMAL }) // dimmed badge, always
     const bt = hmUI.createWidget(hmUI.widget.IMG, { x: META.bt.x, y: META.bt.y, src: pa('bt'), show_level: NORMAL })
     // (bluetooth is not editable: it is a status, not a data slot)
 

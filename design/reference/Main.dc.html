@@ -85,10 +85,14 @@ a{color:#999}a:hover{color:#ccc}
 <text x="138" y="254" text-anchor="middle" font-size="36" font-weight="700" fill="#fff">8 432</text>
 
 
-<g transform="translate(-40 0)">
-<g aria-hidden="true" stroke="#e9d5a8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(208 340) scale(1.2) translate(-208 -340)">
+<circle aria-hidden="true" cx="200" cy="340" r="14" fill="{{alarmFill}}"></circle>
+<g aria-hidden="true" stroke="#000" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(200 340) scale(0.72) translate(-208 -339.5)">
 <circle cx="208" cy="342" r="8"></circle>
 <polyline points="208,337 208,342 211,345"></polyline>
+<line x1="200" y1="332" x2="203" y2="329"></line><line x1="216" y1="332" x2="213" y2="329"></line>
+</g>
+<circle aria-hidden="true" cx="280" cy="340" r="14" fill="{{btFill}}"></circle>
+<polyline aria-hidden="true" transform="translate(280 340) scale(0.9) translate(-274 -342)" points="268,336 280,348 274,353 274,331 280,336 268,348" fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></polyline>
 <line x1="200" y1="332" x2="203" y2="329"></line><line x1="216" y1="332" x2="213" y2="329"></line>
 </g>
 <text x="222" y="349" font-size="19" font-weight="600" fill="#e9e9e9">06:30</text>
@@ -142,7 +146,7 @@ a{color:#999}a:hover{color:#ccc}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#e9d5a8","options":["#e9d5a8","#f2b632","#7fd1c7","#ffffff"]},"showSeconds":{"editor":"boolean","default":true},"$preview":{"width":640,"height":640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#e9d5a8","options":["#e9d5a8","#f2b632","#7fd1c7","#ffffff"]},"showSeconds":{"editor":"boolean","default":true},"alarmOn":{"editor":"boolean","default":true},"btOn":{"editor":"boolean","default":true},"$preview":{"width":640,"height":640}}'>
 class Component extends DCLogic {
   componentDidMount() {
     this.mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -175,6 +179,8 @@ class Component extends DCLogic {
     const showSec = this.props.showSeconds ?? true;
     return {
       accent: this.props.accent ?? '#e9d5a8',
+      alarmFill: (this.props.alarmOn ?? true) ? (this.props.accent ?? '#e9d5a8') : '#2e2e2e',
+      btFill: (this.props.btOn ?? true) ? (this.props.accent ?? '#e9d5a8') : '#2e2e2e',
       hourRot: 'rotate(' + ((h % 12) * 30 + m * 0.5) + ' 240 240)',
       minRot: 'rotate(' + (m * 6 + s * 0.1) + ' 240 240)',
       secRot: 'rotate(' + (s * 6) + ' 240 240)',
