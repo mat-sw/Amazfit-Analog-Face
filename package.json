@@ -1,0 +1,12 @@
+{
+  "name": "trex-analog-tools",
+  "private": true,
+  "type": "module",
+  "description": "SVG -> PNG generator for the T-Rex Analog watchface",
+  "scripts": {
+    "generate": "node tools/generate.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
