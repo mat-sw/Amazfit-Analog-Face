@@ -1,7 +1,8 @@
 import * as hmUI from '@zos/ui'
 import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
-import { META, ACCENT as DEFAULT_ACCENT, PALETTE, DEMO, PREVIEW_AOD } from './generated-meta.js'
+import { getProfile } from '@zos/user'
+import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
 const SIZE = 466
@@ -76,6 +77,20 @@ function fill(a, extra) {
     end_angle: Math.round(a.to - dir * cap), line_width: a.width, color: accent, level: 0, show_level: NORMAL, ...extra,
   })
 }
+// ---- text on an arc (TEXT with start_angle/end_angle/radius/mode; measured in the simulator) ----
+// mode 0: reads clockwise from start_angle, glyph tops outward, baseline radius = radius - 1.02 * size.
+// mode 1: reads counter-clockwise from end_angle (so left to right along the bottom), tops inward,
+//         baseline radius = radius - 0.275 * size.
+// Centred by hand: the design string (label + value) is measured by the generator (LABEL_SPAN, degrees).
+function arcText({ text: t, center, span, baseline, mode = 0, color = 0xe9e9e9, size = 17, level = NORMAL }) {
+  const px = Math.round(size * K), r = Math.round(baseline * K + (mode === 0 ? 1.02 : 0.275) * px)
+  const room = span + 14 // a longer arc than the text; end_angle > 360 squashes the glyphs (seen with HRV)
+  const start = mode === 0 ? center - span / 2 : center + span / 2 - room, end = mode === 0 ? start + room : center + span / 2
+  return hmUI.createWidget(hmUI.widget.TEXT, {
+    x: 0, y: 0, w: SIZE, h: SIZE, text: t, text_size: px, font: FONT_SB, color, char_space: 1,
+    start_angle: Math.round(start * 10) / 10, end_angle: Math.round(end * 10) / 10, radius: r, mode, show_level: level,
+  })
+}
 let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
 const pa = (name) => 'gen/p' + accIdx + '/' + name + '.png' // accent-coloured bitmaps, one set per palette colour
@@ -148,12 +163,14 @@ WatchFace({
     fill(ARCS.bio, DEMO ? { level: 92 } : { type: hmUI.data_type.BIO_CHARGE })
     fill(ARCS.hrv, DEMO ? { level: 60 } : { type: hmUI.data_type.HRV })
     img('bio_mask', NORMAL)
-    ;['label_power', 'label_hr', 'label_bio', 'label_hrv', 'btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card',
+    ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card',
       'wind', 'drop'].forEach((n) => img(n, NORMAL))
 
     // values next to the arc labels
-    const powerText = text({ x: 254, base: 56, size: 17, color: 0xe9e9e9, space: 1 })
-    bound({ type: hmUI.data_type.HEART, set: 'd17', x: 410, y: 232, align: 'right', demo: '89' })
+    const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
+    const hrText = arcText({ text: 'HEART RATE', center: 90, span: LABEL_SPAN.hr, baseline: 184 })
+    arcText({ text: 'BIOCHARGE', center: 180, span: LABEL_SPAN.bio, baseline: 196, mode: 1 })
+    arcText({ text: 'HRV', center: -90, span: LABEL_SPAN.hrv, baseline: 184 })
     bound({ type: hmUI.data_type.BIO_CHARGE, set: 'd17', x: 273, y: 419, demo: '92' })
     bound({ type: hmUI.data_type.HRV, set: 'd17', x: 72, y: 232, demo: '72' })
 
@@ -223,9 +240,18 @@ WatchFace({
     const showBattery = () => {
       const v = DEMO ? 89 : battery.getCurrent()
       powerArc.setProperty(hmUI.prop.LEVEL, v)
-      setText(powerText, v + '%'); setText(batAod, v + '%')
+      setText(powerText, 'POWER ' + v + '%'); setText(batAod, v + '%')
     }
-    const showHeart = () => hrArc.setProperty(hmUI.prop.LEVEL, DEMO ? 60 : clamp(Math.round(((heart.getLast() - 40) / 140) * 100), 0, 100))
+    // scale: resting HR (measured, HeartRate.getResting) .. 220 - age (the range the HEART data type documents)
+    let hrMax = 190
+    try { hrMax = 220 - (getProfile().age || 30) } catch (e) { console.log('profile ' + e) }
+    const showHeart = () => {
+      const hr = DEMO ? 89 : heart.getLast()
+      let rest = 55
+      try { rest = heart.getResting() || 55 } catch (e) { /* keep default */ }
+      hrArc.setProperty(hmUI.prop.LEVEL, DEMO ? 60 : clamp(Math.round(((hr - rest) / (hrMax - rest)) * 100), 0, 100))
+      setText(hrText, 'HEART RATE ' + (hr > 0 ? hr : '--'))
+    }
     const showDate = () => {
       const w = DEMO ? 'THU' : WEEK[time.getDay() - 1], d = DEMO ? '08' : String(time.getDate()).padStart(2, '0'), m = DEMO ? 'FEB' : MONTH[time.getMonth() - 1]
       setText(weekText, w); setText(weekAod, w); setText(dayText, d); setText(dayAod, d)

@@ -20,7 +20,7 @@ at the target size by the generator, not resampled.
 
 ## Layout
 
-- `design/` original package, unchanged. Its `fonts/*.ttf` are 736-byte error messages, not fonts (see `fonts/`).
+- `design/` original package. Its `fonts/*.ttf` were 736-byte error messages, not fonts; they are replaced with the real Barlow Condensed files.
 - `fonts/` Barlow Condensed SemiBold/Bold (SIL OFL, from google/fonts).
 - `src-svg/` SVG sources of all icons, hands, labels, buttons, edit previews. `digits.json` describes the digit sets rendered from the font.
 - `config.json` accent colour (default `#e9d5a8`), second-hand/centre-cap colour, palette for the on-watch choice.
@@ -47,20 +47,19 @@ Always run a plain `npm run generate` before building for the watch.
 
 ## Install on the watch (needs your Zepp account, cannot be done for you)
 
-1. Zepp app: Profile -> Settings -> About, tap the Zepp logo 7 times (developer mode).
+1. Enable developer mode in the Zepp phone app. The official docs say: Profile -> Settings -> About, tap the Zepp icon 7 times. Some app versions have no About section; other reported variants: tap the *version number* 7 times (a "Developer mode enabled" toast appears and a Developer Options entry shows up under Profile), or open Profile -> your watch -> scroll to the bottom -> Developer Mode. If none of these exists in your app version, tell me what Settings shows and I will adapt this.
 2. `npm run generate`, then in `watchface/`: `zeus login`, `zeus preview`, pick the target (T-Rex 3 Pro 44 mm). A QR code appears.
-3. Zepp app: Profile -> your watch -> Developer Mode -> scan the QR code. The watchface installs on the watch.
+3. Zepp app: Profile -> your watch -> scroll to the bottom -> Developer Mode -> scan icon (top right, or "+" -> Scan). The watchface installs on the watch. Notes: the Zepp app and `zeus login` must use the same account; the QR is valid for 7 days; Zepp >= 10.8.5 only accepts preview builds, which is what `zeus preview` makes.
 
 ## What is drawn with what
 
 Widgets (no bitmaps): background, ticks (one CANVAS, 56 lines), numerals 12/3/6/9 (TEXT + Barlow), arc tracks (ARC), arc fills
-(ARC_PROGRESS), all static text and dates (TEXT + Barlow), AOD numerals, selection frames come from PNG only because the API needs images.
+(ARC_PROGRESS), the four curved labels (TEXT in arc layout: `start_angle`/`end_angle`/`radius`/`mode`, not documented for watchfaces but it works), all static text and dates (TEXT + Barlow), AOD numerals.
 
 Bitmaps, all generated from `src-svg/` and why:
 
 | Bitmap | Why |
 |---|---|
-| curved labels POWER / HEART RATE / BIOCHARGE / HRV | text on an arc: TEXT has `start_angle`/`radius` layout params but they are undocumented; not attempted |
 | icons (flashlight, runner, dots, card, wind, drop, steps and edit icons, alarm, Bluetooth), weather icons | no vector icon widget; CANVAS shapes would cost more than a PNG |
 | hands and centre caps | TIME_POINTER only takes images |
 | BioCharge comb `bio_mask` | dashed arc: ARC has no dash style, so a black comb is laid over the solid arc (as in the design) |
@@ -73,13 +72,13 @@ Bitmaps, all generated from `src-svg/` and why:
 | Value | Source |
 |---|---|
 | battery (Power arc, AOD %) | `Battery` sensor |
-| heart rate (arc) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`); arc scale 40..180 bpm is my choice, the design's 60 % was arbitrary. The number is the system `HEART` type |
+| heart rate (arc and "HEART RATE nn" text) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`). Scale: `HeartRate.getResting()` (measured resting HR, falls back to 55) up to `220 - age` (`@zos/user getProfile()`, permission `data:user.info`; the range the HEART data type documents). **The API cannot read the resting/max HR you configured in the Zepp app**; I found no getter for them |
 | steps in AOD | `Step` sensor (permission `data:user.hd.step`) |
 | BioCharge arc + number, HRV arc + number | `ARC_PROGRESS`/`TEXT_IMG` bound to `data_type.BIO_CHARGE` (API 4.2) and `HRV` (4.0): there is no sensor API for them, so values cannot be read in JS |
 | temperature, wind, humidity | `WEATHER_CURRENT`, `WIND_SPEED` (4.2), `HUMIDITY` data types |
 | weather icon | deprecated `Weather.getForecast()` index of day 0, mapped with the 29-entry table in `index.js` |
 | date | `Time` sensor, refreshed every minute |
-| alarm | `IMG_STATUS` with `system_status.CLOCK` (shows only when an alarm is set) |
+| alarm | `IMG_STATUS` with `system_status.CLOCK`, the only documented signal ("alarm clock on"); `@zos/alarm.getAllAlarms()` lists only alarms created by the app itself. The simulator shows the icon even with no alarm set, so check this on the watch |
 | Bluetooth | `@zos/ble connectStatus()`, polled once a minute (no change event found) |
 
 ## Editable fields (long press the face, then edit)
@@ -100,6 +99,7 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 
 ## Differences from the design
 
+- HEART RATE and POWER are one text string with their value along the arc. HRV and BioCharge cannot be: their values exist only as system-drawn `TEXT_IMG` digits (horizontal, not rotatable, not readable from JS), so the word follows the arc and the digits sit next to it.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
 - The `Main.dc.html` shows "06:30" next to the alarm and Bluetooth at a different x; I followed `preview_main.png` and `tools/layout.json`.
 - AOD shows no month (as in `preview_aod.png`), battery icon is an outline.

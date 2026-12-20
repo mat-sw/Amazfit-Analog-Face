@@ -9,7 +9,7 @@
     "description": "Analog watchface for Amazfit T-Rex 3 Pro",
     "icon": "icon.png"
   },
-  "permissions": ["data:user.hd.heart_rate", "data:user.hd.step"],
+  "permissions": ["data:user.hd.heart_rate", "data:user.hd.step", "data:user.info"],
   "runtime": {
     "apiVersion": { "compatible": "4.0.0", "target": "4.2.0", "minVersion": "4.0.0" }
   },
