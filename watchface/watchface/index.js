@@ -82,14 +82,30 @@ function fill(a, extra) {
 // mode 1: reads counter-clockwise from end_angle (so left to right along the bottom), tops inward,
 //         baseline radius = radius - 0.275 * size.
 // Centred by hand: the design string (label + value) is measured by the generator (LABEL_SPAN, degrees).
-function arcText({ text: t, center, span, baseline, mode = 0, color = 0xe9e9e9, size = 17, level = NORMAL }) {
+function arcGeom({ center, span, at, baseline, mode, size, room }) {
   const px = Math.round(size * K), r = Math.round(baseline * K + (mode === 0 ? 1.02 : 0.275) * px)
-  const room = span + 14 // a longer arc than the text; end_angle > 360 squashes the glyphs (seen with HRV)
-  const start = mode === 0 ? center - span / 2 : center + span / 2 - room, end = mode === 0 ? start + room : center + span / 2
+  // `at`: where the string begins (mode 0: its start angle; mode 1: its end angle). Default: centred on `center`.
+  const begin = at ?? (mode === 0 ? center - span / 2 : center + span / 2)
+  const start = mode === 0 ? begin : begin - room, end = mode === 0 ? begin + room : begin
+  return { px, r, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 }
+}
+function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9e9, size = 17, level = NORMAL }) {
+  // a longer arc than the text; end_angle > 360 squashes the glyphs (seen with HRV)
+  const g = arcGeom({ center, span, at, baseline, mode, size, room: span + 14 })
   return hmUI.createWidget(hmUI.widget.TEXT, {
-    x: 0, y: 0, w: SIZE, h: SIZE, text: t, text_size: px, font: FONT_SB, color, char_space: 1,
-    start_angle: Math.round(start * 10) / 10, end_angle: Math.round(end * 10) / 10, radius: r, mode, show_level: level,
+    x: 0, y: 0, w: SIZE, h: SIZE, text: t, text_size: g.px, font: FONT_SB, color, char_space: 1,
+    start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: level,
   })
+}
+// A live system value on an arc (HRV, BioCharge have no JS sensor): TEXT_FONT, an undocumented widget (id 34) that
+// binds a data type like TEXT_IMG but draws with a TTF and accepts the arc layout (verified with HEART in the simulator).
+function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17 }) {
+  // tight range: TEXT_FONT lays the text out inside the whole arc range, so a long range moves/shrinks it
+  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 3 : 0), mode, size: size * (mode === 1 ? 1.05 : 1), room: span + 3 })
+  const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: FONT_SB, color, start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: NORMAL }
+  if (DEMO) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo, char_space: 0 })
+  const w = hmUI.widget.TEXT_FONT
+  return hmUI.createWidget(w !== undefined ? w : hmUI.widget.TEXT, { ...o, type, unit_type: 0 })
 }
 let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
@@ -169,10 +185,14 @@ WatchFace({
     // values next to the arc labels
     const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
     const hrText = arcText({ text: 'HEART RATE', center: 90, span: LABEL_SPAN.hr, baseline: 184 })
-    arcText({ text: 'BIOCHARGE', center: 180, span: LABEL_SPAN.bio, baseline: 196, mode: 1 })
-    arcText({ text: 'HRV', center: -90, span: LABEL_SPAN.hrv, baseline: 184 })
-    bound({ type: hmUI.data_type.BIO_CHARGE, set: 'd17', x: 273, y: 419, demo: '92' })
-    bound({ type: hmUI.data_type.HRV, set: 'd17', x: 72, y: 232, demo: '72' })
+    // label + live value as one string: centred as a whole (value counted as two digits), value starts right after the word
+    const LS = LABEL_SPAN
+    const bioTotal = LS.bio + LS.gap196 + LS.val196, bioEnd = 180 + bioTotal / 2 // mode 1 reads from its end angle downwards
+    arcText({ text: 'BIOCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: 196, mode: 1 })
+    arcValue({ type: hmUI.data_type.BIO_CHARGE, demo: '92', at: bioEnd - LS.bio - LS.gap196, span: LS.val196, baseline: 196, mode: 1 })
+    const hrvTotal = LS.hrv + LS.gap184 + LS.val184, hrvStart = -90 - hrvTotal / 2
+    arcText({ text: 'HRV', center: -90, span: LS.hrv, at: hrvStart, baseline: 184 })
+    arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap184, span: LS.val184, baseline: 184 })
 
     // weather
     const wxIcon = img('w_unknown', NORMAL, s(186), s(90))
@@ -278,3 +298,5 @@ WatchFace({
     time.onPerMinute(all) // date, weather and Bluetooth state are refreshed once a minute
   },
 })
+// 1797807611
+// 1797807823481316000

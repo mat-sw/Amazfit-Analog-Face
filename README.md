@@ -74,12 +74,11 @@ Bitmaps, all generated from `src-svg/` and why:
 | battery (Power arc, AOD %) | `Battery` sensor |
 | heart rate (arc and "HEART RATE nn" text) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`). Scale: `HeartRate.getResting()` (measured resting HR, falls back to 55) up to `220 - age` (`@zos/user getProfile()`, permission `data:user.info`; the range the HEART data type documents). **The API cannot read the resting/max HR you configured in the Zepp app**; I found no getter for them |
 | steps in AOD | `Step` sensor (permission `data:user.hd.step`) |
-| BioCharge arc + number, HRV arc + number | `ARC_PROGRESS`/`TEXT_IMG` bound to `data_type.BIO_CHARGE` (API 4.2) and `HRV` (4.0): there is no sensor API for them, so values cannot be read in JS |
+| BioCharge arc + value, HRV arc + value | arcs: `ARC_PROGRESS` bound to `data_type.BIO_CHARGE` (API 4.2) / `HRV` (4.0). Values: **`TEXT_FONT`** (undocumented widget id 34, found by Opus in community watchfaces, e.g. novvember/amazfit-watchfaces) bound with `type` and drawn with the Barlow TTF, in the arc layout right after the word ("HRV" + "72" are two widgets on one radius). There is no JS sensor for either, so the value cannot be read in code. Verified in the simulator with HEART/BATTERY; the simulator has no BioCharge/HRV data, so check the two values on the watch |
 | temperature, wind, humidity | `WEATHER_CURRENT`, `WIND_SPEED` (4.2), `HUMIDITY` data types |
 | weather icon | deprecated `Weather.getForecast()` index of day 0, mapped with the 29-entry table in `index.js` |
 | date | `Time` sensor, refreshed every minute |
-| alarm | `IMG_STATUS` with `system_status.CLOCK`, the only documented signal ("alarm clock on"); `@zos/alarm.getAllAlarms()` lists only alarms created by the app itself. The simulator shows the icon even with no alarm set, so check this on the watch |
-| Bluetooth | `@zos/ble connectStatus()`, polled once a minute (no change event found) |
+| alarm, Bluetooth | like the stock face both badges are always drawn: dimmed (`alarm_off`, `bt_off`) underneath, the lit one (accent fill, black glyph) over it. Alarm: `IMG_STATUS` with `system_status.CLOCK`, the only documented signal ("alarm clock on"); `@zos/alarm.getAllAlarms()` lists only alarms created by the app itself. Bluetooth: `@zos/ble connectStatus()`, polled once a minute. The simulator shows the lit alarm even with none set, so check this on the watch |
 
 ## Editable fields (long press the face, then edit)
 
@@ -99,9 +98,9 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 
 ## Differences from the design
 
-- HEART RATE and POWER are one text string with their value along the arc. HRV and BioCharge cannot be: their values exist only as system-drawn `TEXT_IMG` digits (horizontal, not rotatable, not readable from JS), so the word follows the arc and the digits sit next to it.
+- All four labels are one string with their value along the arc, like the stock face. HRV and BioCharge are two widgets (word + `TEXT_FONT` value) placed one after the other, centred as if the value had two digits; a 3-digit HRV runs a little further along the arc.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
-- The `Main.dc.html` shows "06:30" next to the alarm and Bluetooth at a different x; I followed `preview_main.png` and `tools/layout.json`.
+- The alarm and Bluetooth badges (filled circle, black glyph) come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
 - AOD shows no month (as in `preview_aod.png`), battery icon is an outline.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
 - The simulator firmware reports `BIO_CHARGE` as unsupported (`checkDataType` false) and gives 0 for HRV: both arcs/numbers
