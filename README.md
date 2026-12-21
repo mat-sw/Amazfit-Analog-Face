@@ -80,6 +80,19 @@ Bitmaps, all generated from `src-svg/` and why:
 | date | `Time` sensor, refreshed every minute |
 | alarm, Bluetooth | like the stock face both badges are always drawn: dimmed (`alarm_off`, `bt_off`) underneath, the lit one (accent fill, black glyph) over it. Alarm: `IMG_STATUS` with `system_status.CLOCK`, the only documented signal ("alarm clock on"); `@zos/alarm.getAllAlarms()` lists only alarms created by the app itself. Bluetooth: `@zos/ble connectStatus()`, polled once a minute. The simulator shows the lit alarm even with none set, so check this on the watch |
 
+## Taps (normal mode)
+
+| tap on | opens | how |
+| --- | --- | --- |
+| POWER | battery | `IMG_CLICK` with `data_type.BATTERY` |
+| weather icon / temperature, wind, humidity | weather | `IMG_CLICK` with `WEATHER_CURRENT`, `WIND_SPEED`, `HUMIDITY` |
+| HEART RATE, HRV, HYBRIDCHARGE | heart rate, HRV, BioCharge | `IMG_CLICK` with `HEART`, `HRV`, `BIO_CHARGE` |
+| field A (steps, ...), field B (alarm, ...) | the app of the chosen value (alarm list for the alarm) | `IMG_CLICK` with the field's data type |
+| Bluetooth badge | Settings | no data type and no public Bluetooth screen: `launchApp({ appId: SYSTEM_APP_SETTING, native: true })` |
+| date | Calendar | `launchApp` with `SYSTEM_APP_CALENDAR` |
+
+The tap areas are invisible (`IMG_CLICK` gets a transparent `tap.png`). The simulator firmware has no built-in apps besides Settings and its window did not take the scripted clicks, so the targets were not checked there: only that `IMG_CLICK` (id 17), `launchApp` and the two `SYSTEM_APP_*` constants exist. Check them on the watch.
+
 ## Editable fields (long press the face, then edit)
 
 | Field | edit_id | Options |

@@ -2,6 +2,7 @@ import * as hmUI from '@zos/ui'
 import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
 import { getProfile } from '@zos/user'
+import { launchApp, SYSTEM_APP_SETTING, SYSTEM_APP_CALENDAR } from '@zos/router'
 import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, TEXT_SCALE as TS, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
@@ -239,15 +240,35 @@ WatchFace({
     hmUI.createWidget(hmUI.widget.TIME_POINTER, hands)
     img('center', NORMAL)
 
+    // ===== taps: open the system screen of a value (like the stock face); normal mode only, edit mode keeps its frames =====
+    const TAP = hmUI.show_level.ONLY_NORMAL
+    const tap = (type, [x, y, w, h]) => type !== undefined && hmUI.createWidget(hmUI.widget.IMG_CLICK, { x: s(x), y: s(y), w: s(w), h: s(h), src: png('tap'), type, show_level: TAP })
+    const tapApp = (appId, [x, y, w, h]) => { // no data type for these: invisible rect + launchApp
+      const r = hmUI.createWidget(hmUI.widget.FILL_RECT, { x: s(x), y: s(y), w: s(w), h: s(h), color: 0, alpha: 0, show_level: TAP })
+      r.addEventListener(hmUI.event.CLICK_UP, () => { try { launchApp({ appId, url: '', native: true }) } catch (e) { console.log('launch ' + e) } })
+    }
+    tap(D.BATTERY, [150, 34, 180, 58]) // POWER
+    tap(D.WEATHER_CURRENT, [176, 78, 160, 58]) // icon + temperature
+    tap(D.WIND_SPEED, [150, 136, 100, 38])
+    tap(D.HUMIDITY, [252, 136, 100, 38])
+    tap(D.HEART, [404, 130, 66, 220])
+    tap(D.HRV, [10, 130, 66, 220])
+    tap(D.BIO_CHARGE, [130, 384, 220, 70])
+    tap(dtA, [84, 204, 126, 78]) // field A: steps / calories / ...
+    tap(dtB === undefined ? D.ALARM_CLOCK : dtB, [160, 316, 62, 46]) // field B: alarm list or the chosen value
+    tapApp(SYSTEM_APP_SETTING, [262, 316, 60, 46]) // Bluetooth: no data type and no public Bluetooth screen, Settings is the closest
+    tapApp(SYSTEM_APP_CALENDAR, [298, 180, 90, 118]) // date
+
     // ===== AOD (always on): grey ring, no seconds, outline hands =====
+    const AOD_DY = 18 // px: steps icon/value gap on the horizontal diameter (measured in the simulator)
     hmUI.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: SIZE, h: SIZE, color: 0x000000, show_level: AOD })
     img('aod_ring', AOD) // bitmap: CANVAS has no drawing methods in AOD mode (verified in the simulator)
     const btAod = img('bt_aod', AOD, META.bt_aod.x + s(8), META.bt_aod.y) // after the AOD background, or the black rect covers it
     img('aod_marker', AOD)
     ;[['12', 240, 44], ['3', 436, 240], ['6', 240, 436], ['9', 44, 240]].forEach(([t, x, y]) =>
       text({ x, base: y + 10, size: 30, text: t, color: 0x8a8a8a, align: 'center', w: 40, level: AOD }))
-    img('steps_aod', AOD, META.steps_aod.x, META.steps_aod.y - s(10))
-    const stepsAod = text({ x: 138, base: 254, size: 36, color: 0x9a9a9a, align: 'center', w: 130, level: AOD, space: 3 })
+    img('steps_aod', AOD, META.steps_aod.x, META.steps_aod.y - s(10) + AOD_DY)
+    const stepsAod = text({ x: 138, base: 254 + AOD_DY / K, size: 36, color: 0x9a9a9a, align: 'center', w: 130, level: AOD, space: 3 })
     const weekAod = text({ x: 342, base: 204, size: 21, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
     const dayAod = text({ x: 342, base: 262, size: 52, color: 0x9a9a9a, align: 'center', w: 100, level: AOD, space: 3 })
     img('battery_aod', AOD)
