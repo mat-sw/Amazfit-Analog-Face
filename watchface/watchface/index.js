@@ -82,7 +82,7 @@ function fill(a, extra) {
 // mode 1: reads counter-clockwise from end_angle (so left to right along the bottom), tops inward,
 //         baseline radius = radius - 0.275 * size.
 // Centred by hand: the design string (label + value) is measured by the generator (LABEL_SPAN, degrees).
-const ALIGN_ARC = true // TEXT_FONT centres its text in the arc range unless told otherwise
+const ARC_FONT = FONT_B // bold: the firmware draws arc glyphs without smoothing, thin strokes look ragged
 function arcGeom({ center, span, at, baseline, mode, size, room }) {
   const px = Math.round(size * TS * K), r = Math.round(baseline * K + (mode === 0 ? 1.02 : 0.275) * px)
   // `at`: where the string begins (mode 0: its start angle; mode 1: its end angle). Default: centred on `center`.
@@ -91,24 +91,24 @@ function arcGeom({ center, span, at, baseline, mode, size, room }) {
   return { px, r, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 }
 }
 function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9e9, size = 17, level = NORMAL }) {
-  // a longer arc than the text; end_angle > 360 squashes the glyphs (seen with HRV)
+  // a longer arc than the text (a short range truncates it); end_angle > 360 squashes the glyphs (seen with HRV).
+  // Centred by the measured span: align_h on arcs moved the text unpredictably in the simulator.
   const g = arcGeom({ center, span, at, baseline, mode, size, room: span + 14 })
   return hmUI.createWidget(hmUI.widget.TEXT, {
-    x: 0, y: 0, w: SIZE, h: SIZE, text: t, text_size: g.px, font: FONT_SB, color, char_space: 1,
+    x: 0, y: 0, w: SIZE, h: SIZE, text: t, text_size: g.px, font: ARC_FONT, color, char_space: 1,
     start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: level,
   })
 }
 // A live system value on an arc (HRV, BioCharge have no JS sensor): TEXT_FONT, an undocumented widget (id 34) that
 // binds a data type like TEXT_IMG but draws with a TTF and accepts the arc layout (verified with HEART in the simulator).
-function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17, dr = 0 }) {
-  // tight range: TEXT_FONT lays the text out inside the whole arc range, so a long range moves/shrinks it
-  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 5 : 0) + dr, mode, size: size * (mode === 1 ? 1.2 : 1), room: span * 1.5 + 3 })
-  const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: FONT_SB, color, start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: NORMAL }
-  if (ALIGN_ARC) o.align_h = hmUI.align.LEFT
-  if (DEMO && !BIND_TEST) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo, char_space: 0 })
-  const w = hmUI.widget.TEXT_FONT
+// Same size, radius and mode as its label, so both read as one string.
+function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17 }) {
+  const g = arcGeom({ at, span, baseline, mode, size, room: span + 14 })
+  const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: ARC_FONT, color, char_space: 1,
+    start_angle: g.start, end_angle: g.end, radius: g.r, mode, align_h: hmUI.align.LEFT, show_level: NORMAL }
+  if (DEMO && !BIND_TEST) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo })
   const bt = BIND_TEST ? (type === hmUI.data_type.HRV ? hmUI.data_type.HEART : hmUI.data_type.BATTERY) : type
-  return hmUI.createWidget(w !== undefined ? w : hmUI.widget.TEXT, { ...o, type: bt, unit_type: 0 })
+  return hmUI.createWidget(hmUI.widget.TEXT_FONT !== undefined ? hmUI.widget.TEXT_FONT : hmUI.widget.TEXT, { ...o, type: bt, unit_type: 0 })
 }
 let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
@@ -163,7 +163,7 @@ WatchFace({
       [E.ALARM_CLOCK, undefined, 'alarm', 'prevb_alarm'], [E.BATTERY, D.BATTERY, 'ib_batt', 'prevb_batt', 'u_pct17'],
       [E.SUN_RISE, D.SUN_RISE, 'ib_sunrise', 'prevb_sunrise', 'u_colon17'], [E.SUN_SET, D.SUN_SET, 'ib_sunset', 'prevb_sunset', 'u_colon17'],
     ].filter(([et, dt]) => known(et, dt))
-    const curB = group(102, box('B', [184, 321, 84, 38]), E.ALARM_CLOCK, FIELD_B.map(([et, , , n]) => ({ type: et, preview: png(n) })))
+    const curB = group(102, box('B', [166, 321, 102, 38]), E.ALARM_CLOCK, FIELD_B.map(([et, , , n]) => ({ type: et, preview: png(n) })))
 
     // ticks: one CANVAS; 12/3/6/9 are left out for the numerals
     const ticks = hmUI.createWidget(hmUI.widget.CANVAS, { x: 0, y: 0, w: SIZE, h: SIZE, show_level: NORMAL })
@@ -189,13 +189,12 @@ WatchFace({
     const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
     // label + live value as one string: centred as a whole (value counted as two digits), value starts right after the word
     const LS = LABEL_SPAN
-    const hrTotal = LS.hr + LS.gap184 + LS.val184, hrStart = 90 - hrTotal / 2
-    arcText({ text: 'HEART RATE', center: 90, span: LS.hr, at: hrStart, baseline: 184 })
-    arcValue({ type: hmUI.data_type.HEART, demo: '89', at: hrStart + LS.hr + LS.gap184, span: LS.val184, baseline: 184, dr: 8 })
+    // -1.5 deg: the firmware draws an R mirrored when the glyph sits at ~90-91 deg (seen in the simulator)
+    const hrText = arcText({ text: 'HEART RATE 89', at: 90 - LS.hr / 2 - 1.5, span: LS.hr, baseline: 184 }) // live value set in showHeart
     const bioTotal = LS.bio + LS.gap196 + LS.val196, bioEnd = 180 + bioTotal / 2 // mode 1 reads from its end angle downwards
     arcText({ text: 'HYBRIDCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: 196, mode: 1 })
     arcValue({ type: hmUI.data_type.BIO_CHARGE, demo: '92', at: bioEnd - LS.bio - LS.gap196, span: LS.val196, baseline: 196, mode: 1 })
-    const hrvTotal = LS.hrv + LS.gap184 + LS.val184, hrvStart = -90 - hrvTotal / 2
+    const hrvTotal = LS.hrv + LS.gap184 + LS.val184, hrvStart = -90 - hrvTotal / 2 - 2 // -2 deg: same firmware glitch, a V at ~270 deg
     arcText({ text: 'HRV', center: -90, span: LS.hrv, at: hrvStart, baseline: 184 })
     arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap184, span: LS.val184, baseline: 184 })
 
@@ -276,6 +275,7 @@ WatchFace({
     try { hrMax = 220 - (getProfile().age || 30) } catch (e) { console.log('profile ' + e) }
     const showHeart = () => {
       const hr = DEMO ? 89 : heart.getLast()
+      setText(hrText, 'HEART RATE ' + (hr > 0 ? hr : '--'))
       let rest = 55
       try { rest = heart.getResting() || 55 } catch (e) { /* keep default */ }
       hrArc.setProperty(hmUI.prop.LEVEL, DEMO ? 60 : clamp(Math.round(((hr - rest) / (hrMax - rest)) * 100), 0, 100))
