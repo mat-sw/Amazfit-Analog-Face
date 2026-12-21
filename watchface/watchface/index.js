@@ -263,7 +263,7 @@ WatchFace({
     const AOD_DY = 18 // px: steps icon/value gap on the horizontal diameter (measured in the simulator)
     hmUI.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: SIZE, h: SIZE, color: 0x000000, show_level: AOD })
     img('aod_ring', AOD) // bitmap: CANVAS has no drawing methods in AOD mode (verified in the simulator)
-    const btAod = img('bt_aod', AOD, META.bt_aod.x + s(8), META.bt_aod.y) // after the AOD background, or the black rect covers it
+    const btAod = img('bt_aod', AOD, META.bt_aod.x + s(10), META.bt_aod.y) // after the AOD background, or the black rect covers it
     img('aod_marker', AOD)
     ;[['12', 240, 44], ['3', 436, 240], ['6', 240, 436], ['9', 44, 240]].forEach(([t, x, y]) =>
       text({ x, base: y + 10, size: 30, text: t, color: 0x8a8a8a, align: 'center', w: 40, level: AOD }))
@@ -272,7 +272,7 @@ WatchFace({
     const weekAod = text({ x: 342, base: 204, size: 21, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
     const dayAod = text({ x: 342, base: 262, size: 52, color: 0x9a9a9a, align: 'center', w: 100, level: AOD, space: 3 })
     img('battery_aod', AOD)
-    const batAod = text({ x: 232, base: 349, size: 19, color: 0x9a9a9a, level: AOD, w: 50 })
+    const batAod = text({ x: 208, base: 349, size: 18, color: 0x9a9a9a, font: FONT_B, align: 'center', level: AOD, w: 50 }) // inside the battery body
     hmUI.createWidget(hmUI.widget.TIME_POINTER, {
       hour_centerX: C, hour_centerY: C, hour_posX: p('hour_aod').x, hour_posY: p('hour_aod').y, hour_path: png('hour_aod'),
       minute_centerX: C, minute_centerY: C, minute_posX: p('minute_aod').x, minute_posY: p('minute_aod').y, minute_path: png('minute_aod'),
@@ -286,7 +286,7 @@ WatchFace({
     const showBattery = () => {
       const v = DEMO ? 89 : battery.getCurrent()
       powerArc.setProperty(hmUI.prop.LEVEL, v)
-      setText(powerText, 'POWER ' + v + '%'); setText(batAod, v + '%')
+      setText(powerText, 'POWER ' + v + '%'); setText(batAod, v)
     }
     // scale: resting HR (measured, HeartRate.getResting) .. 220 - age (the range the HEART data type documents)
     let hrMax = 190

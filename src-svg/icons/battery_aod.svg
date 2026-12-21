@@ -1,3 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="194 333 30 16">
-<g fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="196" y="335" width="22" height="12" rx="2.5"/><line x1="221" y1="339" x2="221" y2="343"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="185 328 50 26">
+<!-- body centred at (208,341): the charge number is drawn inside it -->
+<g fill="none" stroke="#8a8a8a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="188" y="331" width="40" height="20" rx="4"/><line x1="231.5" y1="337.5" x2="231.5" y2="344.5" stroke-width="3"/></g>
 </svg>

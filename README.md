@@ -71,7 +71,7 @@ Bitmaps, all generated from `src-svg/` and why:
 
 | Value | Source |
 |---|---|
-| battery (Power arc, AOD %) | `Battery` sensor |
+| battery (Power arc, AOD number inside the battery outline) | `Battery` sensor |
 | heart rate (arc and "HEART RATE 89" as one arc TEXT) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`). Scale: `HeartRate.getResting()` (measured resting HR, falls back to 55) up to `220 - age` (`@zos/user getProfile()`, permission `data:user.info`; the range the HEART data type documents). **The API cannot read the resting/max HR you configured in the Zepp app**; I found no getter for them |
 | steps in AOD | `Step` sensor (permission `data:user.hd.step`) |
 | BioCharge arc + value, HRV arc + value | arcs: `ARC_PROGRESS` bound to `data_type.BIO_CHARGE` (API 4.2) / `HRV` (4.0). Values: **`TEXT_FONT`** (undocumented widget id 34, found by Opus in community watchfaces, e.g. novvember/amazfit-watchfaces) bound with `type` and drawn with the Barlow TTF, in the arc layout right after the word ("HRV" + "72" are two widgets on one radius). There is no JS sensor for either, so the value cannot be read in code. Verified in the simulator with HEART/BATTERY; the simulator has no BioCharge/HRV data, so check the two values on the watch |
@@ -117,7 +117,7 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
 - The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
 - Weather icons (`src-svg/weather/w_0..w_28.svg`, one per Zepp weather index) and the steps footprints are the official Zepp OS icons, cut as vectors out of the icon sheet PDF (https://upload-cdn.huami.com/20220330/9a68d37032809935afb34f3bea14e212.pdf) with `pdftocairo -svg` and svgo; the steps outline is recoloured to the accent (grey in AOD).
-- AOD shows no month (as in `preview_aod.png`), battery icon is an outline.
+- AOD shows no month (as in `preview_aod.png`); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
 - The simulator firmware reports `BIO_CHARGE` as unsupported (`checkDataType` false) and gives 0 for HRV: both arcs/numbers
   are verified only for layout in the simulator (with `--demo`), **not for live values. Check them on the watch.**
