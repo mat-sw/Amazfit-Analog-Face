@@ -2,7 +2,7 @@ import * as hmUI from '@zos/ui'
 import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
 import { getProfile } from '@zos/user'
-import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, DEMO, PREVIEW_AOD } from './generated-meta.js'
+import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
 const SIZE = 466
@@ -101,11 +101,12 @@ function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9
 // binds a data type like TEXT_IMG but draws with a TTF and accepts the arc layout (verified with HEART in the simulator).
 function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17 }) {
   // tight range: TEXT_FONT lays the text out inside the whole arc range, so a long range moves/shrinks it
-  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 3 : 0), mode, size: size * (mode === 1 ? 1.05 : 1), room: span + 3 })
+  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 5 : 0), mode, size: size * (mode === 1 ? 1.2 : 1), room: span + 3 })
   const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: FONT_SB, color, start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: NORMAL }
-  if (DEMO) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo, char_space: 0 })
+  if (DEMO && !BIND_TEST) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo, char_space: 0 })
   const w = hmUI.widget.TEXT_FONT
-  return hmUI.createWidget(w !== undefined ? w : hmUI.widget.TEXT, { ...o, type, unit_type: 0 })
+  const bt = BIND_TEST ? (type === hmUI.data_type.HRV ? hmUI.data_type.HEART : hmUI.data_type.BATTERY) : type
+  return hmUI.createWidget(w !== undefined ? w : hmUI.widget.TEXT, { ...o, type: bt, unit_type: 0 })
 }
 let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
@@ -299,4 +300,5 @@ WatchFace({
   },
 })
 // 1797807611
-// 1797807823481316000
+// 1797810958494375000
+// 1797811357767988000

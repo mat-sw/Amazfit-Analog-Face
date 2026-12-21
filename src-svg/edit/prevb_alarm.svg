@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="184 321 84 38">
 <rect x="184" y="321" width="84" height="38" fill="#000"/>
-<g transform="translate(226.0 334) scale(0.7) translate(-200 -340)"><circle cx="200" cy="340" r="14" fill="#e9d5a8"/><g stroke="#000" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(200 340) scale(0.72) translate(-208 -339.5)"><circle cx="208" cy="342" r="8"/><polyline points="208,337 208,342 211,345"/><line x1="200" y1="332" x2="203" y2="329"/><line x1="216" y1="332" x2="213" y2="329"/></g></g>
+<g transform="translate(226.0 334) scale(0.8) translate(-200 -340)"><circle cx="200" cy="341" r="11.5" fill="#e9d5a8"/><path d="M 193.4 332.4 L 191 329.2 M 206.6 332.4 L 209 329.2" fill="none" stroke="#e9d5a8" stroke-width="3.6" stroke-linecap="round"/><path d="M 200 341 V 334 M 200 341 L 205.2 344.4" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="226.0" y="355" text-anchor="middle" font-family="Barlow Condensed" font-size="15" font-weight="600" fill="#ffffff" letter-spacing="1.2">ALARM</text>
 </svg>

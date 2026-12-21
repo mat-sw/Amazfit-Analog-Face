@@ -41,7 +41,7 @@ Palette from the design: `#e9d5a8` (default), `#f2b632`, `#7fd1c7`, `#ffffff`. T
 the accent-coloured bitmaps are generated once per palette colour (`gen/p0..p3`) so the face can switch at run time (see below).
 
 Development: `cd watchface && zeus dev` (simulator must run, "Device Simulator" on), `zeus build` for a package.
-`npm run generate -- --demo` freezes the values of the design preview (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) to compare with
+`npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values of the design preview (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) to compare with
 `design/reference/preview_main.png`; `--preview-aod` shows the AOD layout in normal mode to compare with `preview_aod.png`.
 Always run a plain `npm run generate` before building for the watch.
 
@@ -100,7 +100,7 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 
 - All four labels are one string with their value along the arc, like the stock face. HRV and BioCharge are two widgets (word + `TEXT_FONT` value) placed one after the other, centred as if the value had two digits; a 3-digit HRV runs a little further along the arc.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
-- The alarm and Bluetooth badges (filled circle, black glyph) come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
+- The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
 - AOD shows no month (as in `preview_aod.png`), battery icon is an outline.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
 - The simulator firmware reports `BIO_CHARGE` as unsupported (`checkDataType` false) and gives 0 for HRV: both arcs/numbers
