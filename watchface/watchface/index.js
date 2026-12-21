@@ -253,10 +253,7 @@ WatchFace({
     // no data type for these: a transparent BUTTON (FILL_RECT got no clicks on the watch) that launches a system app
     const tapApp = (open, [x, y, w, h]) => hmUI.createWidget(hmUI.widget.BUTTON, { x: s(x), y: s(y), w: s(w), h: s(h), text: '',
       normal_src: png('tap'), press_src: png('tap'), show_level: TAP, click_func: () => { try { open() } catch (e) { console.log('tap ' + e) } } })
-    // the documented launchApp first, then the community-reported native screen of the old hmApp API
-    const native = (appId, url) => () => {
-      try { launchApp({ appId, native: true }) } catch (e) { if (typeof hmApp !== 'undefined') hmApp.startApp({ appid: 1, url, native: true }); else throw e }
-    }
+    const native = (appId) => () => launchApp({ appId, native: true }) // only an app's start screen: sub-pages are refused
     tap(D.BATTERY, [150, 34, 180, 58]) // POWER
     tap(D.WEATHER_CURRENT, [176, 72, 160, 58]) // icon + temperature
     tap(D.WIND_SPEED, [136, 136, 104, 38])
@@ -268,8 +265,8 @@ WatchFace({
     tap(dtB === undefined ? D.ALARM_CLOCK : dtB, [160, 316, 62, 46]) // field B: alarm list or the chosen value
     // Bluetooth: Settings home. The firmware's Bluetooth page (Settings_bluetoothhomeScreen) is not reachable from JS: launchApp
     // with that url / params, router push and hmSysApi.startApp/launchApp all refused it in the simulator (2026-12-21)
-    tapApp(native(SYSTEM_APP_SETTING, 'Settings_bluetoothhomeScreen'), [262, 316, 60, 46])
-    tapApp(native(SYSTEM_APP_CALENDAR, 'ScheduleCalScreen'), [298, 180, 90, 118]) // date
+    tapApp(native(SYSTEM_APP_SETTING), [262, 316, 60, 46])
+    tapApp(native(SYSTEM_APP_CALENDAR), [298, 180, 90, 118]) // date
 
     // ===== AOD (always on): grey ring, no seconds, outline hands =====
     const AOD_DY = 18 // px: steps icon/value gap on the horizontal diameter (measured in the simulator)

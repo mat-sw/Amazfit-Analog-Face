@@ -84,7 +84,7 @@ for (const u of cfg.units) { // unit glyph on a canvas as tall as its digit set,
 const boxes = JSON.parse(readFileSync(join(root, 'src-svg/edit/boxes.json'), 'utf8'))
 const frame = ([x, y, w, h], color, sw) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}"><rect x="${x + 1.5}" y="${y + 1.5}" width="${w - 3}" height="${h - 3}" rx="12" fill="none" stroke="${color}" stroke-width="${sw}"/></svg>`
 for (const [k, b] of Object.entries(boxes)) { emit(`frame_select_${k}`, frame(b, ACCENT, 3)); emit(`frame_unselect_${k}`, frame(b, '#555555', 2)) }
-emit('tap', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"></svg>') // IMG_CLICK needs a src: transparent, nothing shows on tap
+emit('tap', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"></svg>') // IMG_CLICK/BUTTON need a src: transparent; 16 px because zeus skips converting tinier PNGs
 const label = ([x, y, w, h], inner, text) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000"/>${inner}<text x="${x + w / 2}" y="${y + h - 6}" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="600" fill="#fff" letter-spacing="1.2">${text}</text></svg>`
 const [sx, sy, sw_, sh] = boxes.S, cx = sx + sw_ / 2
 emit('prev_sec_red', label(boxes.S, `<line x1="${cx - 16}" y1="${sy + 12}" x2="${cx + 16}" y2="${sy + 12}" stroke="${SECOND}" stroke-width="3" stroke-linecap="round"/>`, 'SECOND HAND'))

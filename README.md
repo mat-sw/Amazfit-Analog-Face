@@ -1,8 +1,8 @@
 # T-Rex Analog: analog watchface for Amazfit T-Rex 3 Pro (Zepp OS)
 
 Analog watchface ported from the Watchface Maker design to code (Zepp OS + Zeus CLI).
-The original design package is kept untouched in `design/` and is the visual reference
-(`design/reference/preview_main.png`, `preview_aod.png`).
+Of the original design package only its two previews are kept, as the visual reference
+(`design/preview_main.png`, `design/preview_aod.png`).
 
 ## Target and API versions
 
@@ -20,7 +20,7 @@ at the target size by the generator, not resampled.
 
 ## Layout
 
-- `design/` original package. Its `fonts/*.ttf` were 736-byte error messages, not fonts; they are replaced with the real Barlow Condensed files.
+- `design/` the two design previews (normal, AOD), used by `tools/compare.mjs`. The rest of the Watchface Maker package (raster assets, its Python generator, HTML sources, broken font files) was not used by the face and was removed.
 - `fonts/` Barlow Condensed SemiBold/Bold (SIL OFL, from google/fonts).
 - `src-svg/` SVG sources of all icons, hands, labels, buttons, edit previews. `digits.json` describes the digit sets rendered from the font.
 - `config.json` accent colour (default `#e9d5a8`), second-hand/centre-cap colour, palette for the on-watch choice.
@@ -42,7 +42,7 @@ the accent-coloured bitmaps are generated once per palette colour (`gen/p0..p3`)
 
 Development: `cd watchface && zeus dev` (simulator must run, "Device Simulator" on), `zeus build` for a package.
 `npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values of the design preview (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) to compare with
-`design/reference/preview_main.png`; `--preview-aod` shows the AOD layout in normal mode to compare with `preview_aod.png`.
+`design/preview_main.png`; `--preview-aod` shows the AOD layout in normal mode to compare with `preview_aod.png`.
 Always run a plain `npm run generate` before building for the watch.
 
 ## Install on the watch (needs your Zepp account, cannot be done for you)
@@ -87,12 +87,16 @@ Bitmaps, all generated from `src-svg/` and why:
 | weather icon / temperature, wind, humidity | weather | `IMG_CLICK` with `WEATHER_CURRENT`, `WIND_SPEED`, `HUMIDITY` |
 | HEART RATE, HRV, HYBRIDCHARGE | heart rate (also for HRV), BioCharge | `IMG_CLICK` with `HEART`, `BIO_CHARGE`; `IMG_CLICK` with `HRV` did nothing on the watch |
 | field A (steps, ...), field B (alarm, ...) | the app of the chosen value (alarm list for the alarm) | `IMG_CLICK` with the field's data type |
-| Bluetooth badge | Settings | no data type and no public Bluetooth screen: transparent `BUTTON` whose `click_func` calls `launchApp({ appId: SYSTEM_APP_SETTING, native: true })`, falling back to the old `hmApp.startApp` native screen |
+| Bluetooth badge | Settings (start screen) | no data type: transparent `BUTTON` whose `click_func` calls `launchApp({ appId: SYSTEM_APP_SETTING, native: true })` |
+| date | Calendar | same with `SYSTEM_APP_CALENDAR` (a transparent FILL_RECT with a click listener got no taps on the watch) |
 
-Opening the Bluetooth page directly is not possible from a watchface: the firmware has it (`Settings_bluetoothhomeScreen`, used by the control centre), but in the simulator `launchApp` with that `url` or with `params: 'bluetooth'`, `@zos/router` `push` ("Not Found") and the low-level `hmSysApi.startApp` / `hmSysApi.launchApp` (return `false`) all refused it, and `hmApp` does not exist in API 3+ watchfaces.
-| date | Calendar | same, `SYSTEM_APP_CALENDAR` / `ScheduleCalScreen` (a transparent FILL_RECT with a click listener got no taps on the watch) |
+Opening the Bluetooth page directly is not possible from a watchface. The firmware has it (`Settings_bluetoothhomeScreen`, used by the control centre),
+but `launchApp` only opens an app's start screen: with a `url` it accepts `Settings_homeScreen` and refuses every sub-page
+(Bluetooth pages and also `Settings_displayBrightScreen`); `params`, `@zos/router` `push` ("Not Found") and the low-level
+`hmSysApi.startApp` / `hmSysApi.launchApp` (return `false`) do not help, `hmApp` does not exist in API 3+ watchfaces, and
+`zeus bridge` logs nothing when the stock face is tapped (it is native, not JS). Tested in the simulator and with the watch, 2026-12-21.
 
-The tap areas are invisible (`IMG_CLICK` gets a transparent `tap.png`). The simulator firmware has no built-in apps besides Settings and its window did not take the scripted clicks, so the targets were not checked there: only that `IMG_CLICK` (id 17), `launchApp` and the two `SYSTEM_APP_*` constants exist. Check them on the watch.
+The tap areas are invisible (a transparent 16 px `tap.png`; zeus skips converting smaller PNGs). Checked on the watch: all targets open their app; HRV uses the heart rate app.
 
 ## Editable fields (long press the face, then edit)
 
@@ -117,7 +121,7 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 - Arc text is Barlow Condensed **Bold**: the firmware draws rotated glyphs without smoothing, and the SemiBold strokes looked ragged. The firmware also garbles some glyphs that sit at about 90 deg or 270 deg (an R drawn mirrored in HEART RATE, a V in HRV), so those two strings start 1.5 / 2 deg off centre.
 - Larger than the design: `config.json` has `textScale` (1.3, all texts and digit sets) and `iconScale` (1.4, icons grow around their centre) because the 466 px face looked small on the wrist. Set both to 1 for the original sizes (`docs/screenshots/normal-larger.png`: simulator capture with the larger sizes, `--demo` values); run `npm run generate` after changing them.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
-- The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
+- The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`. `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
 - Weather icons (`src-svg/weather/w_0..w_28.svg`, one per Zepp weather index) and the steps footprints are the official Zepp OS icons, cut as vectors out of the icon sheet PDF (https://upload-cdn.huami.com/20220330/9a68d37032809935afb34f3bea14e212.pdf) with `pdftocairo -svg` and svgo; the steps outline is recoloured to the accent (grey in AOD).
 - AOD shows no month (as in `preview_aod.png`); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
