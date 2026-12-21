@@ -111,6 +111,12 @@ let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
 const pa = (name) => 'gen/p' + accIdx + '/' + name + '.png' // accent-coloured bitmaps, one set per palette colour
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+// DEMO freezes the hands at 10:09:22 for reproducible screenshots (the simulator clock follows the host): IMG rotated about the centre
+const DEMO_ANGLE = { hour: 305, minute: 56, second: 132 }
+const pointer = (o) => DEMO
+  ? ['hour', 'minute', 'second'].forEach((k) => o[k + '_path'] && hmUI.createWidget(hmUI.widget.IMG, { x: 0, y: 0, w: SIZE, h: SIZE,
+    pos_x: C - o[k + '_posX'], pos_y: C - o[k + '_posY'], center_x: C, center_y: C, angle: DEMO_ANGLE[k], src: o[k + '_path'], show_level: o.show_level }))
+  : hmUI.createWidget(hmUI.widget.TIME_POINTER, o)
 
 WatchFace({
   build() {
@@ -244,7 +250,7 @@ WatchFace({
       second_centerX: C, second_centerY: C, second_posX: p('second').x, second_posY: p('second').y,
       second_path: secSel === SEC_ACC ? pa('second_accent') : png('second'),
     })
-    hmUI.createWidget(hmUI.widget.TIME_POINTER, hands)
+    pointer(hands)
     img('center', NORMAL)
 
     // ===== taps: open the system screen of a value (like the stock face); normal mode only, edit mode keeps its frames =====
@@ -282,7 +288,7 @@ WatchFace({
     const dayAod = text({ x: 342, base: 262, size: 52, color: 0x9a9a9a, align: 'center', w: 100, level: AOD, space: 3 })
     img('battery_aod', AOD)
     const batAod = text({ x: 208, base: 349, size: 18, color: 0x9a9a9a, font: FONT_B, align: 'center', level: AOD, w: 50 }) // inside the battery body
-    hmUI.createWidget(hmUI.widget.TIME_POINTER, {
+    pointer({
       hour_centerX: C, hour_centerY: C, hour_posX: p('hour_aod').x, hour_posY: p('hour_aod').y, hour_path: png('hour_aod'),
       minute_centerX: C, minute_centerY: C, minute_posX: p('minute_aod').x, minute_posY: p('minute_aod').y, minute_path: png('minute_aod'),
       show_level: AOD,

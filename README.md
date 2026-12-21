@@ -1,8 +1,10 @@
 # T-Rex Analog: analog watchface for Amazfit T-Rex 3 Pro (Zepp OS)
 
-Analog watchface ported from the Watchface Maker design to code (Zepp OS + Zeus CLI).
-Of the original design package only its two previews are kept, as the visual reference
-(`design/preview_main.png`, `design/preview_aod.png`).
+Analog watchface ported from a Watchface Maker design to code (Zepp OS + Zeus CLI).
+
+| Normal | Always on (AOD) |
+|---|---|
+| ![normal](docs/screenshots/main.png) | ![AOD](docs/screenshots/aod.png) |
 
 ## Target and API versions
 
@@ -20,13 +22,12 @@ at the target size by the generator, not resampled.
 
 ## Layout
 
-- `design/` the two design previews (normal, AOD), used by `tools/compare.mjs`. The rest of the Watchface Maker package (raster assets, its Python generator, HTML sources, broken font files) was not used by the face and was removed.
 - `fonts/` Barlow Condensed SemiBold/Bold (SIL OFL, from google/fonts).
 - `src-svg/` SVG sources of all icons, hands, labels, buttons, edit previews. `digits.json` describes the digit sets rendered from the font.
 - `config.json` accent colour (default `#e9d5a8`), second-hand/centre-cap colour, palette for the on-watch choice.
-- `tools/generate.mjs` SVG -> PNG generator (Node, resvg). `tools/compare.mjs` reference/screenshot/diff image.
+- `tools/generate.mjs` SVG -> PNG generator (Node, resvg).
 - `watchface/` Zeus project. `watchface/watchface/index.js` is the face. Generated, git-ignored: `watchface/assets/t-rex-3-pro-44/gen/` (all PNG + font copies) and `watchface/watchface/generated-meta.js`.
-- `docs/screenshots/` simulator screenshots compared with the reference.
+- `docs/screenshots/` simulator screenshots of the current face (`--demo` build), cropped to the round screen.
 
 ## Build
 
@@ -41,8 +42,9 @@ Palette from the design: `#e9d5a8` (default), `#f2b632`, `#7fd1c7`, `#ffffff`. T
 the accent-coloured bitmaps are generated once per palette colour (`gen/p0..p3`) so the face can switch at run time (see below).
 
 Development: `cd watchface && zeus dev` (simulator must run, "Device Simulator" on), `zeus build` for a package.
-`npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values of the design preview (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) to compare with
-`design/preview_main.png`; `--preview-aod` shows the AOD layout in normal mode to compare with `preview_aod.png`.
+`npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) and the hands
+(10:09:22, IMG widgets instead of `TIME_POINTER`; the simulator clock follows the host) for reproducible screenshots;
+`--preview-aod` shows the AOD layout in normal mode.
 Always run a plain `npm run generate` before building for the watch.
 
 ## Install on the watch (needs your Zepp account, cannot be done for you)
@@ -119,16 +121,17 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 - All four labels are one string with their value along the arc, like the stock face. POWER and HEART RATE are one arc `TEXT` each (the value comes from JS). HRV and HYBRIDCHARGE (the stock name of BioCharge) have no JS sensor, so each is two widgets: the word (`TEXT`) and the value (`TEXT_FONT`) with the same font, size, radius and mode, the value starting one space after the word; centred as if the value had two digits, a 3-digit value runs a little further along the arc.
 - Arc labels are larger than the design (size 19) and sit further in (baseline radius 178, bottom 195): `ARC` in `tools/generate.mjs`. The HYBRIDCHARGE bar is solid like the other three (the design had a dashed comb).
 - Arc text is Barlow Condensed **Bold**: the firmware draws rotated glyphs without smoothing, and the SemiBold strokes looked ragged. The firmware also garbles some glyphs that sit at about 90 deg or 270 deg (an R drawn mirrored in HEART RATE, a V in HRV), so those two strings start 1.5 / 2 deg off centre.
-- Larger than the design: `config.json` has `textScale` (1.3, all texts and digit sets) and `iconScale` (1.4, icons grow around their centre) because the 466 px face looked small on the wrist. Set both to 1 for the original sizes (`docs/screenshots/normal-larger.png`: simulator capture with the larger sizes, `--demo` values); run `npm run generate` after changing them.
-- Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
-- The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`. `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
+- Larger than the design: `config.json` has `textScale` (1.3, all texts and digit sets) and `iconScale` (1.4, icons grow around their centre) because the 466 px face looked small on the wrist. Set both to 1 for the original sizes; run `npm run generate` after changing them.
+- Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the design to about 1 px (measured on screenshots).
+- The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from the design.
 - Weather icons (`src-svg/weather/w_0..w_28.svg`, one per Zepp weather index) and the steps footprints are the official Zepp OS icons, cut as vectors out of the icon sheet PDF (https://upload-cdn.huami.com/20220330/9a68d37032809935afb34f3bea14e212.pdf) with `pdftocairo -svg` and svgo; the steps outline is recoloured to the accent (grey in AOD).
-- AOD shows no month (as in `preview_aod.png`); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
+- AOD shows no month (as in the design); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
 - The simulator firmware reports `BIO_CHARGE` as unsupported (`checkDataType` false) and gives 0 for HRV: both arcs/numbers
   are verified only for layout in the simulator (with `--demo`), **not for live values. Check them on the watch.**
 
-## Verification
+## Screenshots and icon
 
-Screenshots in `docs/screenshots/` (left: design reference, middle: simulator, right: difference):
-`normal-vs-reference.png`, `aod-vs-reference.png`, `edit-mode.png`, `accent-selected.png`.
+`docs/screenshots/main.png` and `aod.png` (466 x 466) and the watch-list preview `watchface/assets/t-rex-3-pro-44/icon.png`
+(314 x 314, about 67.5 % of the screen like the sizes in the Zepp watchface specification) are simulator captures of a
+`--demo` build, masked to a circle. Retake them after visual changes, then run a plain `npm run generate` again.

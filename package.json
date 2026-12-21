@@ -9,7 +9,6 @@
     "preview": "node tools/generate.mjs && cd watchface && zeus preview"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "pngjs": "^7.0.0"
+    "@resvg/resvg-js": "^2.6.2"
   }
 }
