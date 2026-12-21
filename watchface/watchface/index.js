@@ -266,7 +266,9 @@ WatchFace({
     tap(D.BIO_CHARGE, [130, 384, 220, 70])
     tap(dtA, [84, 204, 126, 78]) // field A: steps / calories / ...
     tap(dtB === undefined ? D.ALARM_CLOCK : dtB, [160, 316, 62, 46]) // field B: alarm list or the chosen value
-    tapApp(native(SYSTEM_APP_SETTING, 'Settings_homePage'), [262, 316, 60, 46]) // Bluetooth: no data type and no public Bluetooth screen, Settings is the closest
+    // Bluetooth: Settings home. The firmware's Bluetooth page (Settings_bluetoothhomeScreen) is not reachable from JS: launchApp
+    // with that url / params, router push and hmSysApi.startApp/launchApp all refused it in the simulator (2026-12-21)
+    tapApp(native(SYSTEM_APP_SETTING, 'Settings_bluetoothhomeScreen'), [262, 316, 60, 46])
     tapApp(native(SYSTEM_APP_CALENDAR, 'ScheduleCalScreen'), [298, 180, 90, 118]) // date
 
     // ===== AOD (always on): grey ring, no seconds, outline hands =====

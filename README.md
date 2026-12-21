@@ -88,6 +88,8 @@ Bitmaps, all generated from `src-svg/` and why:
 | HEART RATE, HRV, HYBRIDCHARGE | heart rate (also for HRV), BioCharge | `IMG_CLICK` with `HEART`, `BIO_CHARGE`; `IMG_CLICK` with `HRV` did nothing on the watch |
 | field A (steps, ...), field B (alarm, ...) | the app of the chosen value (alarm list for the alarm) | `IMG_CLICK` with the field's data type |
 | Bluetooth badge | Settings | no data type and no public Bluetooth screen: transparent `BUTTON` whose `click_func` calls `launchApp({ appId: SYSTEM_APP_SETTING, native: true })`, falling back to the old `hmApp.startApp` native screen |
+
+Opening the Bluetooth page directly is not possible from a watchface: the firmware has it (`Settings_bluetoothhomeScreen`, used by the control centre), but in the simulator `launchApp` with that `url` or with `params: 'bluetooth'`, `@zos/router` `push` ("Not Found") and the low-level `hmSysApi.startApp` / `hmSysApi.launchApp` (return `false`) all refused it, and `hmApp` does not exist in API 3+ watchfaces.
 | date | Calendar | same, `SYSTEM_APP_CALENDAR` / `ScheduleCalScreen` (a transparent FILL_RECT with a click listener got no taps on the watch) |
 
 The tap areas are invisible (`IMG_CLICK` gets a transparent `tap.png`). The simulator firmware has no built-in apps besides Settings and its window did not take the scripted clicks, so the targets were not checked there: only that `IMG_CLICK` (id 17), `launchApp` and the two `SYSTEM_APP_*` constants exist. Check them on the watch.
