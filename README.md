@@ -62,7 +62,6 @@ Bitmaps, all generated from `src-svg/` and why:
 |---|---|
 | icons (flashlight, runner, dots, card, wind, drop, steps and edit icons, alarm, Bluetooth), weather icons | no vector icon widget; CANVAS shapes would cost more than a PNG |
 | hands and centre caps | TIME_POINTER only takes images |
-| BioCharge comb `bio_mask` | dashed arc: ARC has no dash style, so a black comb is laid over the solid arc (as in the design) |
 | digit sets `d17 d21 d32 d36`, units | `TEXT_IMG` is the only widget that can show a system data type (BioCharge, HRV, wind, humidity, temperature); `TEXT` ignores `type` |
 | AOD ring and red marker | CANVAS has no drawing methods in AOD mode (verified in the simulator) |
 | edit frames and previews | required by `WATCHFACE_EDIT_GROUP` |
@@ -86,10 +85,10 @@ Bitmaps, all generated from `src-svg/` and why:
 | --- | --- | --- |
 | POWER | battery | `IMG_CLICK` with `data_type.BATTERY` |
 | weather icon / temperature, wind, humidity | weather | `IMG_CLICK` with `WEATHER_CURRENT`, `WIND_SPEED`, `HUMIDITY` |
-| HEART RATE, HRV, HYBRIDCHARGE | heart rate, HRV, BioCharge | `IMG_CLICK` with `HEART`, `HRV`, `BIO_CHARGE` |
+| HEART RATE, HRV, HYBRIDCHARGE | heart rate (also for HRV), BioCharge | `IMG_CLICK` with `HEART`, `BIO_CHARGE`; `IMG_CLICK` with `HRV` did nothing on the watch |
 | field A (steps, ...), field B (alarm, ...) | the app of the chosen value (alarm list for the alarm) | `IMG_CLICK` with the field's data type |
-| Bluetooth badge | Settings | no data type and no public Bluetooth screen: `launchApp({ appId: SYSTEM_APP_SETTING, native: true })` |
-| date | Calendar | `launchApp` with `SYSTEM_APP_CALENDAR` |
+| Bluetooth badge | Settings | no data type and no public Bluetooth screen: transparent `BUTTON` whose `click_func` calls `launchApp({ appId: SYSTEM_APP_SETTING, native: true })`, falling back to the old `hmApp.startApp` native screen |
+| date | Calendar | same, `SYSTEM_APP_CALENDAR` / `ScheduleCalScreen` (a transparent FILL_RECT with a click listener got no taps on the watch) |
 
 The tap areas are invisible (`IMG_CLICK` gets a transparent `tap.png`). The simulator firmware has no built-in apps besides Settings and its window did not take the scripted clicks, so the targets were not checked there: only that `IMG_CLICK` (id 17), `launchApp` and the two `SYSTEM_APP_*` constants exist. Check them on the watch.
 
@@ -112,6 +111,7 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 ## Differences from the design
 
 - All four labels are one string with their value along the arc, like the stock face. POWER and HEART RATE are one arc `TEXT` each (the value comes from JS). HRV and HYBRIDCHARGE (the stock name of BioCharge) have no JS sensor, so each is two widgets: the word (`TEXT`) and the value (`TEXT_FONT`) with the same font, size, radius and mode, the value starting one space after the word; centred as if the value had two digits, a 3-digit value runs a little further along the arc.
+- Arc labels are larger than the design (size 19) and sit further in (baseline radius 178, bottom 195): `ARC` in `tools/generate.mjs`. The HYBRIDCHARGE bar is solid like the other three (the design had a dashed comb).
 - Arc text is Barlow Condensed **Bold**: the firmware draws rotated glyphs without smoothing, and the SemiBold strokes looked ragged. The firmware also garbles some glyphs that sit at about 90 deg or 270 deg (an R drawn mirrored in HEART RATE, a V in HRV), so those two strings start 1.5 / 2 deg off centre.
 - Larger than the design: `config.json` has `textScale` (1.3, all texts and digit sets) and `iconScale` (1.4, icons grow around their centre) because the 466 px face looked small on the wrist. Set both to 1 for the original sizes (`docs/screenshots/normal-larger.png`: simulator capture with the larger sizes, `--demo` values); run `npm run generate` after changing them.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).

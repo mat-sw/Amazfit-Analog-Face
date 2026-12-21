@@ -3,7 +3,7 @@ import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
 import { getProfile } from '@zos/user'
 import { launchApp, SYSTEM_APP_SETTING, SYSTEM_APP_CALENDAR } from '@zos/router'
-import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, TEXT_SCALE as TS, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
+import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, ARC as AT, TEXT_SCALE as TS, ICON_SCALE as IS, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
 const SIZE = 466
@@ -57,7 +57,7 @@ const capDeg = (w) => ((w / 2) / R) * (180 / Math.PI)
 const ARCS = {
   power: { from: -40, to: 40, width: s(10) }, // fills from -40
   hr: { from: 112, to: 68, width: s(10) }, // fills from 112 (bottom)
-  bio: { from: 220, to: 140, width: s(14) }, // fills from 220 (left)
+  bio: { from: 220, to: 140, width: s(10) }, // fills from 220 (left)
   hrv: { from: 248, to: 292, width: s(10) }, // fills from 248 (bottom)
 }
 function track(a) {
@@ -87,7 +87,7 @@ function arcGeom({ center, span, at, baseline, mode, size, room }) {
   const start = mode === 0 ? begin : begin - room, end = mode === 0 ? begin + room : begin
   return { px, r, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 }
 }
-function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9e9, size = 17, level = NORMAL }) {
+function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9e9, size = AT.size, level = NORMAL }) {
   // a longer arc than the text (a short range truncates it); end_angle > 360 squashes the glyphs (seen with HRV).
   // Centred by the measured span: align_h on arcs moved the text unpredictably in the simulator.
   const g = arcGeom({ center, span, at, baseline, mode, size, room: span + 14 })
@@ -99,7 +99,7 @@ function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9
 // A live system value on an arc (HRV, BioCharge have no JS sensor): TEXT_FONT, an undocumented widget (id 34) that
 // binds a data type like TEXT_IMG but draws with a TTF and accepts the arc layout (verified with HEART in the simulator).
 // Same size, radius and mode as its label, so both read as one string.
-function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17 }) {
+function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = AT.size }) {
   const g = arcGeom({ at, span, baseline, mode, size, room: span + 14 })
   const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: ARC_FONT, color, char_space: 1,
     start_angle: g.start, end_angle: g.end, radius: g.r, mode, align_h: hmUI.align.LEFT, show_level: NORMAL }
@@ -170,7 +170,7 @@ WatchFace({
       ticks.setPaint({ color: major ? 0xe9e9e9 : 0x4a4a4a, line_width: major ? s(4) : 2 })
       ticks.drawLine({ x1: C + r0 * Math.sin(t), y1: C - r0 * Math.cos(t), x2: C + r1 * Math.sin(t), y2: C - r1 * Math.cos(t) })
     }
-    ;[['12', 240, 14], ['3', 464, 241], ['6', 240, 465], ['9', 16, 241]].forEach(([t, x, y]) =>
+    ;[['12', 240, 14], ['3', 464, 241], ['6', 240, 469], ['9', 16, 241]].forEach(([t, x, y]) =>
       text({ x, base: y + 9, size: 26, text: t, color: 0xe9e9e9, font: FONT_B, align: 'center', w: 40 }))
 
     Object.values(ARCS).forEach(track)
@@ -178,39 +178,44 @@ WatchFace({
     const hrArc = fill(ARCS.hr)
     fill(ARCS.bio, DEMO ? { level: 92 } : { type: hmUI.data_type.BIO_CHARGE })
     fill(ARCS.hrv, DEMO ? { level: 60 } : { type: hmUI.data_type.HRV })
-    img('bio_mask', NORMAL)
-    ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card', 'wind'].forEach((n) => img(n, NORMAL))
-    img('drop', NORMAL, META.drop.x + s(16), META.drop.y)
+    ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card'].forEach((n) => img(n, NORMAL))
+    img('wind', NORMAL, META.wind.x - s(12), META.wind.y)
+    img('drop', NORMAL, META.drop.x + s(28), META.drop.y)
 
     // values next to the arc labels
-    const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
-    // label + live value as one string: centred as a whole (value counted as two digits), value starts right after the word
     const LS = LABEL_SPAN
+    const powerText = arcText({ text: 'POWER', center: 0, span: LS.power, baseline: AT.r })
+    // label + live value as one string, centred as a whole (value counted as two digits)
     // -1.5 deg: the firmware draws an R mirrored when the glyph sits at ~90-91 deg (seen in the simulator)
-    const hrText = arcText({ text: 'HEART RATE 89', at: 90 - LS.hr / 2 - 1.5, span: LS.hr, baseline: 184 }) // live value set in showHeart
-    const bioTotal = LS.bio + LS.gap196 + LS.val196, bioEnd = 180 + bioTotal / 2 // mode 1 reads from its end angle downwards
-    arcText({ text: 'HYBRIDCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: 196, mode: 1 })
-    arcValue({ type: hmUI.data_type.BIO_CHARGE, demo: '92', at: bioEnd - LS.bio - LS.gap196, span: LS.val196, baseline: 196, mode: 1 })
-    const hrvTotal = LS.hrv + LS.gap184 + LS.val184, hrvStart = -90 - hrvTotal / 2 - 2 // -2 deg: same firmware glitch, a V at ~270 deg
-    arcText({ text: 'HRV', center: -90, span: LS.hrv, at: hrvStart, baseline: 184 })
-    arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap184, span: LS.val184, baseline: 184 })
+    const hrText = arcText({ text: 'HEART RATE 89', at: 90 - LS.hr / 2 - 1.5, span: LS.hr, baseline: AT.r }) // live value set in showHeart
+    // HRV, BioCharge: no JS sensor, so the word and the bound value are two widgets on one radius, value one space after the word
+    const bioTotal = LS.bio + LS.gapB + LS.valB, bioEnd = 180 + bioTotal / 2 // mode 1 reads from its end angle downwards
+    arcText({ text: 'HYBRIDCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: AT.rBottom, mode: 1 })
+    arcValue({ type: hmUI.data_type.BIO_CHARGE, demo: '92', at: bioEnd - LS.bio - LS.gapB, span: LS.valB, baseline: AT.rBottom, mode: 1 })
+    const hrvTotal = LS.hrv + LS.gap + LS.val, hrvStart = -90 - hrvTotal / 2 - 2 // -2 deg: same firmware glitch, a V at ~270 deg
+    arcText({ text: 'HRV', center: -90, span: LS.hrv, at: hrvStart, baseline: AT.r })
+    arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap, span: LS.val, baseline: AT.r })
 
     // weather
-    const wxIcon = img('w_25', NORMAL, s(209) - Math.round(META.w_25.w / 2), s(111) - Math.round(META.w_25.h / 2)) // w_<i>: official icon of weather index i, 25 = unknown
-    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 91, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
-    bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 194, y: 141, w: 80, unit: png('u_kmh21'), demo: '18' })
-    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 297, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
+    const wxIcon = img('w_25', NORMAL, s(209) - Math.round(META.w_25.w / 2), s(105) - Math.round(META.w_25.h / 2)) // w_<i>: official icon of weather index i, 25 = unknown
+    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 85, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
+    bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 182, y: 141, w: 80, unit: png('u_kmh21'), demo: '18' })
+    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 309, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
 
     // steps, date
     // field A: live value (only outside edit mode)
     const [, dtA, iconA, demoA, sepA] = FIELD_A.find((f) => f[0] === curA) || FIELD_A[0]
-    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y + s(9.5), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
+    // icon and value share the vertical axis x=146; the value is centre-aligned, so it stays centred for any digit count
+    hmUI.createWidget(hmUI.widget.IMG, { x: s(146) - Math.round(META['ic_' + iconA].w / 2), y: META['ic_' + iconA].y + s(9.5), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
     bound({ type: dtA, set: 'd36', x: 146 - 60, y: 236, // the icon/value gap sits on the horizontal diameter (measured in the simulator)
       w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
     const weekText = text({ x: 342, base: 204, size: 21, color: accent, space: 1.5, align: 'center', w: 80 })
     const dayText = text({ x: 342, base: 262, size: 52, color: 0xffffff, font: FONT_B, align: 'center', w: 100, space: 3 })
     const monthText = text({ x: 342, base: 290, size: 21, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
 
+    // inner box of ib_batt.svg (x -9..6, y -4..4 around 188,340), grown by the icon scale
+    const BATT = { x: 188 - 9 * IS, y: 340 - 4 * IS, w: 15 * IS, h: 8 * IS }
+    let battFill
     // field B: alarm icon (system-driven, only when an alarm is set) or battery / sunrise / sunset
     const [, dtB, iconB, , unitB] = FIELD_B.find((f) => f[0] === curB) || FIELD_B[0]
     if (iconB === 'alarm') { // always there: dimmed badge, the lit one is drawn over it only while an alarm is on
@@ -219,7 +224,9 @@ WatchFace({
     }
     else {
       hmUI.createWidget(hmUI.widget.IMG, { x: META[iconB].x, y: META[iconB].y, src: pa(iconB), show_level: NORMAL_LIVE })
-      bound({ type: dtB, set: 'd17', x: 218, y: 330.5, w: 52, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
+      if (iconB === 'ib_batt') battFill = hmUI.createWidget(hmUI.widget.FILL_RECT, { // charge fill inside the outline, from the left
+        x: s(BATT.x), y: s(BATT.y), w: 0, h: s(BATT.h), radius: 1, color: accent, show_level: NORMAL_LIVE })
+      bound({ type: dtB, set: 'd17', x: 206, y: 330.5, w: 60, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
         show_level: NORMAL_LIVE, ...(unitB === 'u_pct17' ? { unit: png(unitB) } : { dot_image: png(unitB) }) })
     }
     hmUI.createWidget(hmUI.widget.IMG, { x: META.bt_off.x, y: META.bt_off.y, src: png('bt_off'), show_level: NORMAL }) // dimmed badge, always
@@ -243,21 +250,24 @@ WatchFace({
     // ===== taps: open the system screen of a value (like the stock face); normal mode only, edit mode keeps its frames =====
     const TAP = hmUI.show_level.ONLY_NORMAL
     const tap = (type, [x, y, w, h]) => type !== undefined && hmUI.createWidget(hmUI.widget.IMG_CLICK, { x: s(x), y: s(y), w: s(w), h: s(h), src: png('tap'), type, show_level: TAP })
-    const tapApp = (appId, [x, y, w, h]) => { // no data type for these: invisible rect + launchApp
-      const r = hmUI.createWidget(hmUI.widget.FILL_RECT, { x: s(x), y: s(y), w: s(w), h: s(h), color: 0, alpha: 0, show_level: TAP })
-      r.addEventListener(hmUI.event.CLICK_UP, () => { try { launchApp({ appId, url: '', native: true }) } catch (e) { console.log('launch ' + e) } })
+    // no data type for these: a transparent BUTTON (FILL_RECT got no clicks on the watch) that launches a system app
+    const tapApp = (open, [x, y, w, h]) => hmUI.createWidget(hmUI.widget.BUTTON, { x: s(x), y: s(y), w: s(w), h: s(h), text: '',
+      normal_src: png('tap'), press_src: png('tap'), show_level: TAP, click_func: () => { try { open() } catch (e) { console.log('tap ' + e) } } })
+    // the documented launchApp first, then the community-reported native screen of the old hmApp API
+    const native = (appId, url) => () => {
+      try { launchApp({ appId, native: true }) } catch (e) { if (typeof hmApp !== 'undefined') hmApp.startApp({ appid: 1, url, native: true }); else throw e }
     }
     tap(D.BATTERY, [150, 34, 180, 58]) // POWER
-    tap(D.WEATHER_CURRENT, [176, 78, 160, 58]) // icon + temperature
-    tap(D.WIND_SPEED, [150, 136, 100, 38])
-    tap(D.HUMIDITY, [252, 136, 100, 38])
+    tap(D.WEATHER_CURRENT, [176, 72, 160, 58]) // icon + temperature
+    tap(D.WIND_SPEED, [136, 136, 104, 38])
+    tap(D.HUMIDITY, [256, 136, 106, 38])
     tap(D.HEART, [404, 130, 66, 220])
-    tap(D.HRV, [10, 130, 66, 220])
+    tap(D.HEART, [10, 130, 66, 220]) // HRV: IMG_CLICK with HRV does nothing on the watch, the heart rate app shows HRV
     tap(D.BIO_CHARGE, [130, 384, 220, 70])
     tap(dtA, [84, 204, 126, 78]) // field A: steps / calories / ...
     tap(dtB === undefined ? D.ALARM_CLOCK : dtB, [160, 316, 62, 46]) // field B: alarm list or the chosen value
-    tapApp(SYSTEM_APP_SETTING, [262, 316, 60, 46]) // Bluetooth: no data type and no public Bluetooth screen, Settings is the closest
-    tapApp(SYSTEM_APP_CALENDAR, [298, 180, 90, 118]) // date
+    tapApp(native(SYSTEM_APP_SETTING, 'Settings_homePage'), [262, 316, 60, 46]) // Bluetooth: no data type and no public Bluetooth screen, Settings is the closest
+    tapApp(native(SYSTEM_APP_CALENDAR, 'ScheduleCalScreen'), [298, 180, 90, 118]) // date
 
     // ===== AOD (always on): grey ring, no seconds, outline hands =====
     const AOD_DY = 18 // px: steps icon/value gap on the horizontal diameter (measured in the simulator)
@@ -286,6 +296,7 @@ WatchFace({
     const showBattery = () => {
       const v = DEMO ? 89 : battery.getCurrent()
       powerArc.setProperty(hmUI.prop.LEVEL, v)
+      if (battFill) battFill.setProperty(hmUI.prop.W, Math.max(1, Math.round(s(BATT.w) * v / 100)))
       setText(powerText, 'POWER ' + v + '%'); setText(batAod, v)
     }
     // scale: resting HR (measured, HeartRate.getResting) .. 220 - age (the range the HEART data type documents)
