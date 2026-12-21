@@ -1,12 +1,12 @@
 {
   "configVersion": "v3",
   "app": {
-    "appId": 1043611,
-    "appName": "T-Rex Analog",
+    "appId": 1143017,
+    "appName": "Analog & Data",
     "appType": "watchface",
     "version": { "code": 1, "name": "1.0.0" },
     "vender": "mat-sw",
-    "description": "Analog watchface for Amazfit T-Rex 3 Pro",
+    "description": "Analog watchface with battery, heart rate, HRV, BioCharge, weather, steps and date",
     "icon": "icon.png"
   },
   "permissions": ["data:user.hd.heart_rate", "data:user.hd.step", "data:user.info"],
@@ -31,7 +31,7 @@
       "designWidth": 466
     }
   },
-  "i18n": { "en-US": { "appName": "T-Rex Analog" } },
+  "i18n": { "en-US": { "appName": "Analog & Data" } },
   "defaultLanguage": "en-US",
   "debug": false
 }

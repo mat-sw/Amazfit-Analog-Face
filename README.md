@@ -1,4 +1,4 @@
-# T-Rex Analog: analog watchface for Amazfit T-Rex 3 Pro (Zepp OS)
+# Analog & Data: analog watchface for Amazfit T-Rex 3 Pro (Zepp OS)
 
 Analog watchface ported from a Watchface Maker design to code (Zepp OS + Zeus CLI).
 
@@ -42,8 +42,9 @@ Palette from the design: `#e9d5a8` (default), `#f2b632`, `#7fd1c7`, `#ffffff`. T
 the accent-coloured bitmaps are generated once per palette colour (`gen/p0..p3`) so the face can switch at run time (see below).
 
 Development: `cd watchface && zeus dev` (simulator must run, "Device Simulator" on), `zeus build` for a package.
-`npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values (89 %, 92, 72, 26 deg, 18 km/h, 56 %, 8432, THU 08 FEB) and the hands
-(10:09:22, IMG widgets instead of `TIME_POINTER`; the simulator clock follows the host) for reproducible screenshots;
+`npm run generate -- --bind-test` binds the BioCharge/HRV values to battery/heart rate (the simulator has no BioCharge/HRV data) to calibrate the arc layout of the `TEXT_FONT` values. `npm run generate -- --demo` freezes the values (Zepp spec defaults: battery 75 %, heart rate 86, steps 8670, 22 deg; plus HRV 72, BioCharge 92,
+18 km/h, 56 %, THU 08 FEB) and the hands (10:09:36, the spec's preview time; IMG widgets instead of `TIME_POINTER`, the simulator clock
+follows the host) for reproducible screenshots;
 `--preview-aod` shows the AOD layout in normal mode.
 Always run a plain `npm run generate` before building for the watch.
 
@@ -125,13 +126,22 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the design to about 1 px (measured on screenshots).
 - The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from the design.
 - Weather icons (`src-svg/weather/w_0..w_28.svg`, one per Zepp weather index) and the steps footprints are the official Zepp OS icons, cut as vectors out of the icon sheet PDF (https://upload-cdn.huami.com/20220330/9a68d37032809935afb34f3bea14e212.pdf) with `pdftocairo -svg` and svgo; the steps outline is recoloured to the accent (grey in AOD).
-- AOD shows no month (as in the design); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
+- AOD hands are white outlines (the Zepp spec wants white AOD hands; the design had grey). AOD shows no month (as in the design); the battery is a larger outline with the charge number (no %) inside it, further from the Bluetooth glyph.
 - Digits are slightly narrower than the original digit PNG sets (TEXT uses font advances); steps and day use `char_space`.
 - The simulator firmware reports `BIO_CHARGE` as unsupported (`checkDataType` false) and gives 0 for HRV: both arcs/numbers
   are verified only for layout in the simulator (with `--demo`), **not for live values. Check them on the watch.**
 
 ## Screenshots and icon
 
-`docs/screenshots/main.png` and `aod.png` (466 x 466) and the watch-list preview `watchface/assets/t-rex-3-pro-44/icon.png`
-(314 x 314, about 67.5 % of the screen like the sizes in the Zepp watchface specification) are simulator captures of a
-`--demo` build, masked to a circle. Retake them after visual changes, then run a plain `npm run generate` again.
+`docs/screenshots/main.png` and `aod.png` (466 x 466), the watch-list preview `watchface/assets/t-rex-3-pro-44/icon.png`
+(314 x 314, about 67.5 % of the screen like the sizes in the Zepp watchface specification) and the store images in `docs/store/`
+are simulator captures of a `--demo` build, masked to a circle. Retake them after visual changes, then run a plain `npm run generate` again.
+
+## Publishing (Zepp store)
+
+Store text, permissions, privacy statement and image list: `docs/store/listing_en.md`.
+1. `npm run build` (plain generate, no `--demo`) -> `watchface/dist/*.zab`.
+2. https://console.zepp.com/ -> Application Services -> Watchface: the item's appId must equal `app.appId` in `watchface/app.json`
+   (1143017); if the console assigns another one, change `app.json` and build again.
+3. Release page: upload the `.zab`, country, category, English name/details/preview, then Submit for Approval (review 1-5 working days).
+   New versions: raise `version` in `app.json`, build, Update in the console.

@@ -111,8 +111,9 @@ let accent = DEFAULT_ACCENT // set from the accent edit group in build()
 let accIdx = 0
 const pa = (name) => 'gen/p' + accIdx + '/' + name + '.png' // accent-coloured bitmaps, one set per palette colour
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
-// DEMO freezes the hands at 10:09:22 for reproducible screenshots (the simulator clock follows the host): IMG rotated about the centre
-const DEMO_ANGLE = { hour: 305, minute: 56, second: 132 }
+// DEMO freezes the hands at 10:09:36, the store preview time of the Zepp watchface spec (the simulator clock follows the host): IMG rotated
+// about the centre. The spec lets the second hand point elsewhere to keep it off the data: 132 deg instead of 216
+const DEMO_ANGLE = { hour: 305, minute: 58, second: 132 }
 const pointer = (o) => DEMO
   ? ['hour', 'minute', 'second'].forEach((k) => o[k + '_path'] && hmUI.createWidget(hmUI.widget.IMG, { x: 0, y: 0, w: SIZE, h: SIZE,
     pos_x: C - o[k + '_posX'], pos_y: C - o[k + '_posY'], center_x: C, center_y: C, angle: DEMO_ANGLE[k], src: o[k + '_path'], show_level: o.show_level }))
@@ -155,7 +156,7 @@ WatchFace({
 
     // field A (left): icon above the value; default = steps
     const FIELD_A = [ // [edit type, data type, icon/preview name, demo text, separator glyph]
-      [E.STEP, D.STEP, 'step', '8432', 'u_dot36'], [E.CAL, D.CAL, 'cal', '512', 'u_dot36'],
+      [E.STEP, D.STEP, 'step', '8670', 'u_dot36'], [E.CAL, D.CAL, 'cal', '512', 'u_dot36'],
       [E.DISTANCE, D.DISTANCE, 'dist', '6.4', 'u_dot36'], [E.STRESS, D.STRESS, 'stress', '28', 'u_dot36'],
       [E.SPO2, D.SPO2, 'spo2', '97', 'u_dot36'], [E.PAI_DAILY, D.PAI_DAILY, 'pai', '35', 'u_dot36'],
       [E.FLOOR, D.FLOOR, 'floor', '12', 'u_dot36'], [E.SUN_RISE, D.SUN_RISE, 'sun', '06:41', 'u_colon36'],
@@ -204,7 +205,7 @@ WatchFace({
 
     // weather
     const wxIcon = img('w_25', NORMAL, s(209) - Math.round(META.w_25.w / 2), s(105) - Math.round(META.w_25.h / 2)) // w_<i>: official icon of weather index i, 25 = unknown
-    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 85, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
+    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 85, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '22' })
     bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 182, y: 141, w: 80, unit: png('u_kmh21'), demo: '18' })
     bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 309, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
 
@@ -232,7 +233,7 @@ WatchFace({
       hmUI.createWidget(hmUI.widget.IMG, { x: META[iconB].x, y: META[iconB].y, src: pa(iconB), show_level: NORMAL_LIVE })
       if (iconB === 'ib_batt') battFill = hmUI.createWidget(hmUI.widget.FILL_RECT, { // charge fill inside the outline, from the left
         x: s(BATT.x), y: s(BATT.y), w: 0, h: s(BATT.h), radius: 1, color: accent, show_level: NORMAL_LIVE })
-      bound({ type: dtB, set: 'd17', x: 206, y: 330.5, w: 60, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
+      bound({ type: dtB, set: 'd17', x: 206, y: 330.5, w: 60, demo: dtB === hmUI.data_type.BATTERY ? '75' : '06:41',
         show_level: NORMAL_LIVE, ...(unitB === 'u_pct17' ? { unit: png(unitB) } : { dot_image: png(unitB) }) })
     }
     hmUI.createWidget(hmUI.widget.IMG, { x: META.bt_off.x, y: META.bt_off.y, src: png('bt_off'), show_level: NORMAL }) // dimmed badge, always
@@ -297,9 +298,9 @@ WatchFace({
 
     // ===== data =====
     const setText = (w, v) => w.setProperty(hmUI.prop.TEXT, String(v))
-    const showSteps = () => setText(stepsAod, DEMO ? 8432 : step.getCurrent())
+    const showSteps = () => setText(stepsAod, DEMO ? 8670 : step.getCurrent())
     const showBattery = () => {
-      const v = DEMO ? 89 : battery.getCurrent()
+      const v = DEMO ? 75 : battery.getCurrent()
       powerArc.setProperty(hmUI.prop.LEVEL, v)
       if (battFill) battFill.setProperty(hmUI.prop.W, Math.max(1, Math.round(s(BATT.w) * v / 100)))
       setText(powerText, 'POWER ' + v + '%'); setText(batAod, v)
@@ -308,7 +309,7 @@ WatchFace({
     let hrMax = 190
     try { hrMax = 220 - (getProfile().age || 30) } catch (e) { console.log('profile ' + e) }
     const showHeart = () => {
-      const hr = DEMO ? 89 : heart.getLast()
+      const hr = DEMO ? 86 : heart.getLast()
       setText(hrText, 'HEART RATE ' + (hr > 0 ? hr : '--'))
       let rest = 55
       try { rest = heart.getResting() || 55 } catch (e) { /* keep default */ }

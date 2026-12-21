@@ -1,8 +1,8 @@
 {
-  "name": "trex-analog-tools",
+  "name": "analog-data-tools",
   "private": true,
   "type": "module",
-  "description": "SVG -> PNG generator for the T-Rex Analog watchface",
+  "description": "SVG -> PNG generator for the Analog & Data watchface",
   "scripts": {
     "generate": "node tools/generate.mjs",
     "build": "node tools/generate.mjs && cd watchface && zeus build",
