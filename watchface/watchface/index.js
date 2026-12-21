@@ -2,7 +2,7 @@ import * as hmUI from '@zos/ui'
 import { Battery, HeartRate, Step, Time, Weather } from '@zos/sensor'
 import { connectStatus } from '@zos/ble'
 import { getProfile } from '@zos/user'
-import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
+import { META, ACCENT as DEFAULT_ACCENT, PALETTE, LABEL_SPAN, TEXT_SCALE as TS, BIND_TEST, DEMO, PREVIEW_AOD } from './generated-meta.js'
 
 // The design is 480x480, this watch (T-Rex 3 Pro 44 mm) is 466x466: design numbers go through s().
 const SIZE = 466
@@ -31,7 +31,7 @@ const img = (name, level, x, y) => hmUI.createWidget(hmUI.widget.IMG, {
 // Text positioned by baseline in design pixels. align: left | center | right around x.
 const ALIGN = { left: hmUI.align.LEFT, center: hmUI.align.CENTER_H, right: hmUI.align.RIGHT }
 function text({ x, base, size, text: t = '', color, font = FONT_SB, align = 'left', space = 0, level = NORMAL, w = 120 }) {
-  const px = Math.round(size * K), h = Math.round(px * 1.5), bw = s(w)
+  const px = Math.round(size * TS * K), h = Math.round(px * 1.5), bw = s(w)
   const left = align === 'center' ? s(x) - bw / 2 : align === 'right' ? s(x) - bw : s(x)
   return hmUI.createWidget(hmUI.widget.TEXT, {
     x: Math.round(left), y: Math.round(s(base) - 0.4 * px - h / 2), w: bw, h, text: t, text_size: px, color, font,
@@ -82,8 +82,9 @@ function fill(a, extra) {
 // mode 1: reads counter-clockwise from end_angle (so left to right along the bottom), tops inward,
 //         baseline radius = radius - 0.275 * size.
 // Centred by hand: the design string (label + value) is measured by the generator (LABEL_SPAN, degrees).
+const ALIGN_ARC = true // TEXT_FONT centres its text in the arc range unless told otherwise
 function arcGeom({ center, span, at, baseline, mode, size, room }) {
-  const px = Math.round(size * K), r = Math.round(baseline * K + (mode === 0 ? 1.02 : 0.275) * px)
+  const px = Math.round(size * TS * K), r = Math.round(baseline * K + (mode === 0 ? 1.02 : 0.275) * px)
   // `at`: where the string begins (mode 0: its start angle; mode 1: its end angle). Default: centred on `center`.
   const begin = at ?? (mode === 0 ? center - span / 2 : center + span / 2)
   const start = mode === 0 ? begin : begin - room, end = mode === 0 ? begin + room : begin
@@ -99,10 +100,11 @@ function arcText({ text: t, center, span, at, baseline, mode = 0, color = 0xe9e9
 }
 // A live system value on an arc (HRV, BioCharge have no JS sensor): TEXT_FONT, an undocumented widget (id 34) that
 // binds a data type like TEXT_IMG but draws with a TTF and accepts the arc layout (verified with HEART in the simulator).
-function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17 }) {
+function arcValue({ type, demo, at, span, baseline, mode = 0, color = 0xe9e9e9, size = 17, dr = 0 }) {
   // tight range: TEXT_FONT lays the text out inside the whole arc range, so a long range moves/shrinks it
-  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 5 : 0), mode, size: size * (mode === 1 ? 1.2 : 1), room: span + 3 })
+  const g = arcGeom({ at, span, baseline: baseline + (mode === 1 ? 5 : 0) + dr, mode, size: size * (mode === 1 ? 1.2 : 1), room: span * 1.5 + 3 })
   const o = { x: 0, y: 0, w: SIZE, h: SIZE, text_size: g.px, font: FONT_SB, color, start_angle: g.start, end_angle: g.end, radius: g.r, mode, show_level: NORMAL }
+  if (ALIGN_ARC) o.align_h = hmUI.align.LEFT
   if (DEMO && !BIND_TEST) return hmUI.createWidget(hmUI.widget.TEXT, { ...o, text: demo, char_space: 0 })
   const w = hmUI.widget.TEXT_FONT
   const bt = BIND_TEST ? (type === hmUI.data_type.HRV ? hmUI.data_type.HEART : hmUI.data_type.BATTERY) : type
@@ -180,35 +182,37 @@ WatchFace({
     fill(ARCS.bio, DEMO ? { level: 92 } : { type: hmUI.data_type.BIO_CHARGE })
     fill(ARCS.hrv, DEMO ? { level: 60 } : { type: hmUI.data_type.HRV })
     img('bio_mask', NORMAL)
-    ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card',
-      'wind', 'drop'].forEach((n) => img(n, NORMAL))
+    ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card', 'wind'].forEach((n) => img(n, NORMAL))
+    img('drop', NORMAL, META.drop.x + s(10), META.drop.y)
 
     // values next to the arc labels
     const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
-    const hrText = arcText({ text: 'HEART RATE', center: 90, span: LABEL_SPAN.hr, baseline: 184 })
     // label + live value as one string: centred as a whole (value counted as two digits), value starts right after the word
     const LS = LABEL_SPAN
+    const hrTotal = LS.hr + LS.gap184 + LS.val184, hrStart = 90 - hrTotal / 2
+    arcText({ text: 'HEART RATE', center: 90, span: LS.hr, at: hrStart, baseline: 184 })
+    arcValue({ type: hmUI.data_type.HEART, demo: '89', at: hrStart + LS.hr + LS.gap184, span: LS.val184, baseline: 184, dr: 8 })
     const bioTotal = LS.bio + LS.gap196 + LS.val196, bioEnd = 180 + bioTotal / 2 // mode 1 reads from its end angle downwards
-    arcText({ text: 'BIOCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: 196, mode: 1 })
+    arcText({ text: 'HYBRIDCHARGE', center: 180, span: LS.bio, at: bioEnd, baseline: 196, mode: 1 })
     arcValue({ type: hmUI.data_type.BIO_CHARGE, demo: '92', at: bioEnd - LS.bio - LS.gap196, span: LS.val196, baseline: 196, mode: 1 })
     const hrvTotal = LS.hrv + LS.gap184 + LS.val184, hrvStart = -90 - hrvTotal / 2
     arcText({ text: 'HRV', center: -90, span: LS.hrv, at: hrvStart, baseline: 184 })
     arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap184, span: LS.val184, baseline: 184 })
 
     // weather
-    const wxIcon = img('w_unknown', NORMAL, s(186), s(90))
-    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 236, y: 96, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
-    bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 191, y: 144, w: 80, unit: png('u_kmh21'), demo: '18' })
-    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 279, y: 144, w: 60, unit: png('u_pct21'), demo: '56' })
+    const wxIcon = img('w_unknown', NORMAL, s(209) - Math.round(META.w_unknown.w / 2), s(111) - Math.round(META.w_unknown.h / 2))
+    bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 91, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
+    bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 194, y: 141, w: 80, unit: png('u_kmh21'), demo: '18' })
+    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 291, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
 
     // steps, date
     // field A: live value (only outside edit mode)
     const [, dtA, iconA, demoA, sepA] = FIELD_A.find((f) => f[0] === curA) || FIELD_A[0]
-    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y, src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
-    bound({ type: dtA, set: 'd36', x: 146 - 60, y: 224, w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
-    const weekText = text({ x: 342, base: 218, size: 17, color: accent, space: 1.5, align: 'center', w: 80 })
-    const dayText = text({ x: 342, base: 256, size: 42, color: 0xffffff, font: FONT_B, align: 'center', w: 80, space: 3 })
-    const monthText = text({ x: 342, base: 278, size: 17, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
+    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y - s(8), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
+    bound({ type: dtA, set: 'd36', x: 146 - 60, y: 218.5, w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
+    const weekText = text({ x: 342, base: 213, size: 17, color: accent, space: 1.5, align: 'center', w: 80 })
+    const dayText = text({ x: 342, base: 258, size: 42, color: 0xffffff, font: FONT_B, align: 'center', w: 80, space: 3 })
+    const monthText = text({ x: 342, base: 282, size: 17, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
 
     // field B: alarm icon (system-driven, only when an alarm is set) or battery / sunrise / sunset
     const [, dtB, iconB, , unitB] = FIELD_B.find((f) => f[0] === curB) || FIELD_B[0]
@@ -218,7 +222,7 @@ WatchFace({
     }
     else {
       hmUI.createWidget(hmUI.widget.IMG, { x: META[iconB].x, y: META[iconB].y, src: pa(iconB), show_level: NORMAL_LIVE })
-      bound({ type: dtB, set: 'd17', x: 216, y: 333, w: 52, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
+      bound({ type: dtB, set: 'd17', x: 218, y: 330.5, w: 52, demo: dtB === hmUI.data_type.BATTERY ? '89' : '06:41',
         show_level: NORMAL_LIVE, ...(unitB === 'u_pct17' ? { unit: png(unitB) } : { dot_image: png(unitB) }) })
     }
     hmUI.createWidget(hmUI.widget.IMG, { x: META.bt_off.x, y: META.bt_off.y, src: png('bt_off'), show_level: NORMAL }) // dimmed badge, always
@@ -242,16 +246,16 @@ WatchFace({
     // ===== AOD (always on): grey ring, no seconds, outline hands =====
     hmUI.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: SIZE, h: SIZE, color: 0x000000, show_level: AOD })
     img('aod_ring', AOD) // bitmap: CANVAS has no drawing methods in AOD mode (verified in the simulator)
-    const btAod = img('bt_aod', AOD) // after the AOD background, or the black rect covers it
+    const btAod = img('bt_aod', AOD, META.bt_aod.x + s(8), META.bt_aod.y) // after the AOD background, or the black rect covers it
     img('aod_marker', AOD)
     ;[['12', 240, 44], ['3', 436, 240], ['6', 240, 436], ['9', 44, 240]].forEach(([t, x, y]) =>
       text({ x, base: y + 10, size: 30, text: t, color: 0x8a8a8a, align: 'center', w: 40, level: AOD }))
-    img('steps_aod', AOD)
+    img('steps_aod', AOD, META.steps_aod.x, META.steps_aod.y - s(4))
     const stepsAod = text({ x: 138, base: 254, size: 36, color: 0x9a9a9a, align: 'center', w: 130, level: AOD, space: 3 })
-    const weekAod = text({ x: 342, base: 218, size: 17, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
-    const dayAod = text({ x: 342, base: 256, size: 42, color: 0x9a9a9a, align: 'center', w: 80, level: AOD, space: 3 })
+    const weekAod = text({ x: 342, base: 213, size: 17, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
+    const dayAod = text({ x: 342, base: 258, size: 42, color: 0x9a9a9a, align: 'center', w: 80, level: AOD, space: 3 })
     img('battery_aod', AOD)
-    const batAod = text({ x: 228, base: 348, size: 19, color: 0x9a9a9a, level: AOD, w: 50 })
+    const batAod = text({ x: 232, base: 349, size: 19, color: 0x9a9a9a, level: AOD, w: 50 })
     hmUI.createWidget(hmUI.widget.TIME_POINTER, {
       hour_centerX: C, hour_centerY: C, hour_posX: p('hour_aod').x, hour_posY: p('hour_aod').y, hour_path: png('hour_aod'),
       minute_centerX: C, minute_centerY: C, minute_posX: p('minute_aod').x, minute_posY: p('minute_aod').y, minute_path: png('minute_aod'),
@@ -275,7 +279,6 @@ WatchFace({
       let rest = 55
       try { rest = heart.getResting() || 55 } catch (e) { /* keep default */ }
       hrArc.setProperty(hmUI.prop.LEVEL, DEMO ? 60 : clamp(Math.round(((hr - rest) / (hrMax - rest)) * 100), 0, 100))
-      setText(hrText, 'HEART RATE ' + (hr > 0 ? hr : '--'))
     }
     const showDate = () => {
       const w = DEMO ? 'THU' : WEEK[time.getDay() - 1], d = DEMO ? '08' : String(time.getDate()).padStart(2, '0'), m = DEMO ? 'FEB' : MONTH[time.getMonth() - 1]
@@ -299,6 +302,3 @@ WatchFace({
     time.onPerMinute(all) // date, weather and Bluetooth state are refreshed once a minute
   },
 })
-// 1797807611
-// 1797810958494375000
-// 1797811357767988000

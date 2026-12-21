@@ -72,7 +72,7 @@ Bitmaps, all generated from `src-svg/` and why:
 | Value | Source |
 |---|---|
 | battery (Power arc, AOD %) | `Battery` sensor |
-| heart rate (arc and "HEART RATE nn" text) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`). Scale: `HeartRate.getResting()` (measured resting HR, falls back to 55) up to `220 - age` (`@zos/user getProfile()`, permission `data:user.info`; the range the HEART data type documents). **The API cannot read the resting/max HR you configured in the Zepp app**; I found no getter for them |
+| heart rate (arc and "HEART RATE" word + `TEXT_FONT` value) | `HeartRate.getLast()` (permission `data:user.hd.heart_rate`). Scale: `HeartRate.getResting()` (measured resting HR, falls back to 55) up to `220 - age` (`@zos/user getProfile()`, permission `data:user.info`; the range the HEART data type documents). **The API cannot read the resting/max HR you configured in the Zepp app**; I found no getter for them |
 | steps in AOD | `Step` sensor (permission `data:user.hd.step`) |
 | BioCharge arc + value, HRV arc + value | arcs: `ARC_PROGRESS` bound to `data_type.BIO_CHARGE` (API 4.2) / `HRV` (4.0). Values: **`TEXT_FONT`** (undocumented widget id 34, found by Opus in community watchfaces, e.g. novvember/amazfit-watchfaces) bound with `type` and drawn with the Barlow TTF, in the arc layout right after the word ("HRV" + "72" are two widgets on one radius). There is no JS sensor for either, so the value cannot be read in code. Verified in the simulator with HEART/BATTERY; the simulator has no BioCharge/HRV data, so check the two values on the watch |
 | temperature, wind, humidity | `WEATHER_CURRENT`, `WIND_SPEED` (4.2), `HUMIDITY` data types |
@@ -98,7 +98,8 @@ no edit type in the API list. Bluetooth is a status, not a data slot, and is not
 
 ## Differences from the design
 
-- All four labels are one string with their value along the arc, like the stock face. HRV and BioCharge are two widgets (word + `TEXT_FONT` value) placed one after the other, centred as if the value had two digits; a 3-digit HRV runs a little further along the arc.
+- All four labels are one string with their value along the arc, like the stock face. HEART RATE, HRV and HYBRIDCHARGE (the stock name of BioCharge) are two widgets each (word + `TEXT_FONT` value, left-aligned) placed one after the other on the same radius, centred as if the value had two digits; a 3-digit value runs a little further along the arc (the value range is wider than two digits, but 3 digits could not be tested in the simulator).
+- Larger than the design: `config.json` has `textScale` (1.18, all texts and digit sets) and `iconScale` (1.2, icons grow around their centre) because the 466 px face looked small on the wrist. Set both to 1 for the original sizes (`docs/screenshots/normal-larger.png`: simulator capture with the larger sizes, HRV/HYBRIDCHARGE values bound to heart rate/battery); run `npm run generate` after changing them.
 - Arc ends are round (ARC and ARC_PROGRESS have no cap option); the arcs are shortened by the cap radius so the extent matches. Radius and angles match the reference to about 1 px (measured on screenshots).
 - The alarm (solid clock, no feet, black hands) and Bluetooth (pill-shaped badge, black glyph) icons come from the stock face photo, not from `preview_main.png`; the design artifact and `design/reference/Main.dc.html` were updated the same way (the old "06:30" text is gone). `preview_main.png` and `preview_aod.png` were not re-rendered, so those two badges differ from the PNG by design.
 - AOD shows no month (as in `preview_aod.png`), battery icon is an outline.
