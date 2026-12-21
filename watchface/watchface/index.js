@@ -19,10 +19,6 @@ const FONT_SB = 'gen/BarlowCondensed-SemiBold.ttf'
 const FONT_B = 'gen/BarlowCondensed-Bold.ttf'
 const WEEK = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 const MONTH = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
-// Zepp OS weather index 0..28 -> icon name
-const WEATHER_ORDER = ['cloudy', 'showers', 'snow', 'sunny', 'overcast', 'light_rain', 'light_snow', 'rain', 'snow', 'snow',
-  'heavy_rain', 'dust', 'sleet', 'fog', 'fog', 'storm', 'snow', 'dust', 'heavy_rain', 'sleet',
-  'storm', 'heavy_rain', 'dust', 'dust', 'heavy_rain', 'unknown', 'cloudy_night', 'showers_night', 'clear_night']
 
 const img = (name, level, x, y) => hmUI.createWidget(hmUI.widget.IMG, {
   x: x ?? META[name].x, y: y ?? META[name].y, src: png(name), show_level: level,
@@ -183,7 +179,7 @@ WatchFace({
     fill(ARCS.hrv, DEMO ? { level: 60 } : { type: hmUI.data_type.HRV })
     img('bio_mask', NORMAL)
     ;['btn_flashlight', 'btn_runner', 'btn_dots', 'btn_card', 'wind'].forEach((n) => img(n, NORMAL))
-    img('drop', NORMAL, META.drop.x + s(10), META.drop.y)
+    img('drop', NORMAL, META.drop.x + s(16), META.drop.y)
 
     // values next to the arc labels
     const powerText = arcText({ text: 'POWER', center: 0, span: LABEL_SPAN.power, baseline: 184 })
@@ -199,19 +195,19 @@ WatchFace({
     arcValue({ type: hmUI.data_type.HRV, demo: '72', at: hrvStart + LS.hrv + LS.gap184, span: LS.val184, baseline: 184 })
 
     // weather
-    const wxIcon = img('w_unknown', NORMAL, s(209) - Math.round(META.w_unknown.w / 2), s(111) - Math.round(META.w_unknown.h / 2))
+    const wxIcon = img('w_25', NORMAL, s(209) - Math.round(META.w_25.w / 2), s(111) - Math.round(META.w_25.h / 2)) // w_<i>: official icon of weather index i, 25 = unknown
     bound({ type: hmUI.data_type.WEATHER_CURRENT, set: 'd32', x: 242, y: 91, w: 90, negative_image: png('u_minus32'), unit: png('u_deg32'), demo: '26' })
     bound({ type: hmUI.data_type.WIND_SPEED, set: 'd21', x: 194, y: 141, w: 80, unit: png('u_kmh21'), demo: '18' })
-    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 291, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
+    bound({ type: hmUI.data_type.HUMIDITY, set: 'd21', x: 297, y: 141, w: 60, unit: png('u_pct21'), demo: '56' })
 
     // steps, date
     // field A: live value (only outside edit mode)
     const [, dtA, iconA, demoA, sepA] = FIELD_A.find((f) => f[0] === curA) || FIELD_A[0]
     hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y - s(8), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
     bound({ type: dtA, set: 'd36', x: 146 - 60, y: 218.5, w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
-    const weekText = text({ x: 342, base: 213, size: 17, color: accent, space: 1.5, align: 'center', w: 80 })
-    const dayText = text({ x: 342, base: 258, size: 42, color: 0xffffff, font: FONT_B, align: 'center', w: 80, space: 3 })
-    const monthText = text({ x: 342, base: 282, size: 17, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
+    const weekText = text({ x: 342, base: 204, size: 21, color: accent, space: 1.5, align: 'center', w: 80 })
+    const dayText = text({ x: 342, base: 262, size: 52, color: 0xffffff, font: FONT_B, align: 'center', w: 100, space: 3 })
+    const monthText = text({ x: 342, base: 290, size: 21, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
 
     // field B: alarm icon (system-driven, only when an alarm is set) or battery / sunrise / sunset
     const [, dtB, iconB, , unitB] = FIELD_B.find((f) => f[0] === curB) || FIELD_B[0]
@@ -249,10 +245,10 @@ WatchFace({
     img('aod_marker', AOD)
     ;[['12', 240, 44], ['3', 436, 240], ['6', 240, 436], ['9', 44, 240]].forEach(([t, x, y]) =>
       text({ x, base: y + 10, size: 30, text: t, color: 0x8a8a8a, align: 'center', w: 40, level: AOD }))
-    img('steps_aod', AOD, META.steps_aod.x, META.steps_aod.y - s(4))
+    img('steps_aod', AOD, META.steps_aod.x, META.steps_aod.y - s(10))
     const stepsAod = text({ x: 138, base: 254, size: 36, color: 0x9a9a9a, align: 'center', w: 130, level: AOD, space: 3 })
-    const weekAod = text({ x: 342, base: 213, size: 17, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
-    const dayAod = text({ x: 342, base: 258, size: 42, color: 0x9a9a9a, align: 'center', w: 80, level: AOD, space: 3 })
+    const weekAod = text({ x: 342, base: 204, size: 21, color: 0x8a8a8a, space: 1.5, align: 'center', w: 80, level: AOD })
+    const dayAod = text({ x: 342, base: 262, size: 52, color: 0x9a9a9a, align: 'center', w: 100, level: AOD, space: 3 })
     img('battery_aod', AOD)
     const batAod = text({ x: 232, base: 349, size: 19, color: 0x9a9a9a, level: AOD, w: 50 })
     hmUI.createWidget(hmUI.widget.TIME_POINTER, {
@@ -288,7 +284,7 @@ WatchFace({
     const showWeather = () => {
       const f = weather.getForecast().forecastData
       const idx = DEMO ? 3 : f && f.count > 0 ? f.data[0].index : 25
-      wxIcon.setProperty(hmUI.prop.SRC, png('w_' + (WEATHER_ORDER[idx] || 'unknown')))
+      wxIcon.setProperty(hmUI.prop.SRC, png('w_' + (idx >= 0 && idx <= 28 ? idx : 25)))
     }
     const showBt = () => {
       const on = !!connectStatus()

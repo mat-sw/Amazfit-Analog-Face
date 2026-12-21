@@ -20,7 +20,7 @@ const DEMO = process.argv.includes('--demo') || PREVIEW_AOD // fixed values from
 const S = SIZE / 480
 const TS = config.textScale ?? 1 // text size multiplier (digit sets, labels, text widgets)
 const IS = config.iconScale ?? 1 // icon size multiplier (grows around the icon centre)
-const SCALED_ICON = /^(alarm|alarm_off|bt|bt_off|bt_aod|wind|drop|steps|steps_aod|battery_aod|btn_.*|w_.*|ic_.*|ib_.*)$/
+const SCALED_ICON = /^(alarm|alarm_off|bt|bt_off|bt_aod|wind|drop|steps_aod|battery_aod|btn_.*|w_.*|ic_.*|ib_.*)$/
 
 if (!/^#[0-9a-f]{6}$/i.test(ACCENT) || !/^#[0-9a-f]{6}$/i.test(SECOND)) throw new Error('colors must be #rrggbb')
 
