@@ -153,7 +153,7 @@ WatchFace({
       [E.SPO2, D.SPO2, 'spo2', '97', 'u_dot36'], [E.PAI_DAILY, D.PAI_DAILY, 'pai', '35', 'u_dot36'],
       [E.FLOOR, D.FLOOR, 'floor', '12', 'u_dot36'], [E.SUN_RISE, D.SUN_RISE, 'sun', '06:41', 'u_colon36'],
     ].filter(([et, dt]) => known(et, dt))
-    const curA = group(101, box('A', [84, 186, 126, 78]), E.STEP, FIELD_A.map(([et, , n]) => ({ type: et, preview: png('prev_' + n) })))
+    const curA = group(101, box('A', [84, 204, 126, 78]), E.STEP, FIELD_A.map(([et, , n]) => ({ type: et, preview: png('prev_' + n) })))
     // field B (small, bottom left): alarm / battery / sunrise / sunset
     const FIELD_B = [ // [edit type, data type, icon, preview name, value layout]
       [E.ALARM_CLOCK, undefined, 'alarm', 'prevb_alarm'], [E.BATTERY, D.BATTERY, 'ib_batt', 'prevb_batt', 'u_pct17'],
@@ -203,8 +203,9 @@ WatchFace({
     // steps, date
     // field A: live value (only outside edit mode)
     const [, dtA, iconA, demoA, sepA] = FIELD_A.find((f) => f[0] === curA) || FIELD_A[0]
-    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y - s(8), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
-    bound({ type: dtA, set: 'd36', x: 146 - 60, y: 218.5, w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
+    hmUI.createWidget(hmUI.widget.IMG, { x: META['ic_' + iconA].x, y: META['ic_' + iconA].y + s(9.5), src: pa('ic_' + iconA), show_level: NORMAL_LIVE })
+    bound({ type: dtA, set: 'd36', x: 146 - 60, y: 236, // the icon/value gap sits on the horizontal diameter (measured in the simulator)
+      w: 120, align: 'center', dot_image: png(sepA), demo: demoA, show_level: NORMAL_LIVE })
     const weekText = text({ x: 342, base: 204, size: 21, color: accent, space: 1.5, align: 'center', w: 80 })
     const dayText = text({ x: 342, base: 262, size: 52, color: 0xffffff, font: FONT_B, align: 'center', w: 100, space: 3 })
     const monthText = text({ x: 342, base: 290, size: 21, color: 0xcfcfcf, space: 1.5, align: 'center', w: 80 })
